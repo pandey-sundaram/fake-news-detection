@@ -4,6 +4,12 @@
 
 ---
 
+## Preview
+
+![VeriNews24 Platform Screenshot](assets/screenshot.png)
+
+---
+
 ## Project Credits
 
 - **Project Mentor:** Ms. Nidhi Sharma *(Assistant Professor, Manav Rachna International Institute of Research and Studies)*
@@ -49,6 +55,8 @@ fake-news-detector/
 ├── requirements.txt        # Python dependencies
 ├── .env.example            # Environment variable template
 ├── .gitignore              # Keeps .env and cache files out of Git
+├── assets/
+│   └── screenshot.png      # Full-page VeriNews24 preview screenshot
 ├── templates/
 │   └── index.html          # Single-page VeriNews24 web UI
 └── static/
