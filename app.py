@@ -1,0 +1,671 @@
+from concurrent.futures import ThreadPoolExecutor
+from flask import Flask, jsonify, redirect, render_template, request
+import html as html_lib
+import ipaddress
+import json
+import os
+import pickle
+import re
+import threading
+import time
+import urllib.parse
+import xml.etree.ElementTree as ET
+from dotenv import load_dotenv
+import pandas as pd
+import requests
+from train import train_model
+
+# Load environment variables (API Keys)
+load_dotenv()
+
+app = Flask(__name__)
+
+# Load the trained TF-IDF + Logistic Regression model
+DATASET_PATH = 'dataset.csv'
+MODEL_PATH = 'model.pkl'
+VECTORIZER_PATH = 'vectorizer.pkl'
+
+model = None
+vectorizer = None
+_learn_lock = threading.Lock()
+_http = requests.Session()
+_http.headers.update({"User-Agent": "VeriNews24/1.0"})
+
+_latest_news_cache = {}
+_articles_cache = {}
+_ai_cache = {}
+_models_cache = {"expires": 0.0, "data": []}
+_rate_limited_until = {}
+
+CATEGORY_RSS_URLS = {
+    "top": "https://news.google.com/rss/headlines/section/topic/NATION?hl=en-IN&gl=IN&ceid=IN:en",
+    "business": "https://news.google.com/rss/headlines/section/topic/BUSINESS?hl=en-IN&gl=IN&ceid=IN:en",
+    "tech": "https://news.google.com/rss/headlines/section/topic/TECHNOLOGY?hl=en-IN&gl=IN&ceid=IN:en",
+    "science": "https://news.google.com/rss/headlines/section/topic/SCIENCE?hl=en-IN&gl=IN&ceid=IN:en",
+    "sports": "https://news.google.com/rss/headlines/section/topic/SPORTS?hl=en-IN&gl=IN&ceid=IN:en",
+}
+
+if os.path.exists(MODEL_PATH) and os.path.exists(VECTORIZER_PATH):
+    with open(MODEL_PATH, 'rb') as file:
+        model = pickle.load(file)
+    with open(VECTORIZER_PATH, 'rb') as file:
+        vectorizer = pickle.load(file)
+else:
+    print("Warning: model.pkl or vectorizer.pkl not found. Please run train.py first.")
+
+NEWS_API_KEY = os.getenv('NEWS_API_KEY', '').strip()
+OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
+OPENROUTER_MODELS_URL = "https://openrouter.ai/api/v1/models"
+
+STOP_WORDS = {
+    'is', 'the', 'of', 'and', 'to', 'a', 'in', 'that', 'it', 'for', 'on',
+    'with', 'as', 'this', 'was', 'at', 'by', 'an', 'be', 'from', 'are',
+    'were', 'has', 'have', 'had', 'will', 'would', 'can', 'could', 'about'
+}
+
+
+def extract_keywords(text, limit=5):
+    """Extracts important non-stopword terms from user news input."""
+    words = re.findall(r'\b[a-zA-Z0-9]{2,}\b', text.lower())
+    keywords = [w for w in words if w not in STOP_WORDS]
+    return " ".join(keywords[:limit])
+
+
+def search_news_api(query):
+    """Searches NewsAPI for recent matching articles."""
+    if not NEWS_API_KEY or not query:
+        return []
+
+    url = (
+        f"https://newsapi.org/v2/everything?q={urllib.parse.quote(query)}"
+        f"&apiKey={NEWS_API_KEY}&language=en&sortBy=relevancy&pageSize=4"
+    )
+    try:
+        response = _http.get(url, timeout=3.5)
+        if response.status_code == 200:
+            articles = response.json().get("articles", [])
+            return [
+                {
+                    "title": a.get("title") or "Untitled",
+                    "url": a.get("url") or "#",
+                    "source": (a.get("source") or {}).get("name") or "NewsAPI",
+                    "publishedAt": (a.get("publishedAt") or "")[:10],
+                    "description": a.get("description") or "",
+                }
+                for a in articles
+                if a.get("title") and a.get("title") != "[Removed]"
+            ]
+    except Exception:
+        pass
+    return []
+
+
+def search_google_news_rss(query, max_items=5):
+    """Fetches live news articles from Google News RSS without needing an API key."""
+    if not query:
+        return []
+
+    url = (
+        f"https://news.google.com/rss/search?q={urllib.parse.quote(query)}"
+        "&hl=en-IN&gl=IN&ceid=IN:en"
+    )
+    return _parse_rss_feed(url, max_items=max_items)
+
+
+def _parse_rss_feed(url, max_items=5):
+    """Parses a Google News RSS feed into a standard list of article dicts."""
+    try:
+        response = _http.get(url, timeout=3.5)
+        if response.status_code != 200:
+            return []
+
+        root = ET.fromstring(response.content)
+        articles = []
+        for item in root.findall("./channel/item")[:max_items]:
+            title = (item.findtext("title") or "").strip()
+            link = (item.findtext("link") or "#").strip()
+            pub_date = (item.findtext("pubDate") or "").strip()[:16]
+            source_el = item.find("source")
+            source_name = source_el.text.strip() if source_el is not None and source_el.text else "Google News"
+
+            if title:
+                articles.append({
+                    "title": title,
+                    "url": link,
+                    "source": source_name,
+                    "publishedAt": pub_date,
+                    "description": "",
+                })
+        return articles
+    except Exception:
+        return []
+
+
+def fetch_related_articles(user_input):
+    """Fetches and merges live articles concurrently with short TTL caching."""
+    cache_key = re.sub(r'\s+', ' ', user_input.strip().lower())
+    now = time.time()
+    cached = _articles_cache.get(cache_key)
+    if cached and cached["expires"] > now:
+        return cached["result"]
+
+    broad_query = extract_keywords(user_input, limit=5) or user_input.strip()[:80]
+    short_query = extract_keywords(user_input, limit=2) or broad_query
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        api_future = pool.submit(search_news_api, broad_query)
+        rss_future = pool.submit(search_google_news_rss, broad_query, 5)
+        articles = api_future.result()
+        rss_articles = rss_future.result()
+
+    if not articles and not rss_articles and short_query != broad_query:
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            api_future = pool.submit(search_news_api, short_query)
+            rss_future = pool.submit(search_google_news_rss, short_query, 5)
+            articles = api_future.result()
+            rss_articles = rss_future.result()
+
+    merged = []
+    seen_titles = set()
+    for article in rss_articles + articles:
+        key = re.sub(r'\W+', '', article["title"].lower())[:60]
+        if key and key not in seen_titles:
+            seen_titles.add(key)
+            merged.append(article)
+        if len(merged) >= 6:
+            break
+
+    result = ("Resource Available" if merged else "No Resource Available", merged)
+    _articles_cache[cache_key] = {"expires": now + 300, "result": result}
+    return result
+
+
+def _is_public_http_url(text):
+    """Checks if input is a public http/https URL (rejecting local/private hosts)."""
+    try:
+        parsed = urllib.parse.urlparse(text.strip())
+        if parsed.scheme not in ("http", "https") or not parsed.hostname:
+            return False
+        host = parsed.hostname.lower()
+        if host in ("localhost", "127.0.0.1", "0.0.0.0", "::1"):
+            return False
+        try:
+            ip = ipaddress.ip_address(host)
+            if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved:
+                return False
+        except ValueError:
+            pass
+        return True
+    except Exception:
+        return False
+
+
+def extract_claim_from_url(raw_input):
+    """If user pasted a news URL, fetches its headline/summary; returns (claim_text, source_url)."""
+    text = raw_input.strip()
+    if not _is_public_http_url(text):
+        return text, None
+
+    try:
+        resp = _http.get(text, timeout=4.0, headers={"User-Agent": "Mozilla/5.0"})
+        if resp.status_code == 200:
+            body = resp.text[:100000]
+            og_title = re.search(
+                r'<meta[^>]+property=["\']og:title["\'][^>]+content=["\']([^"\']+)["\']',
+                body,
+                flags=re.IGNORECASE,
+            )
+            title_tag = re.search(r'<title[^>]*>(.*?)</title>', body, flags=re.IGNORECASE | re.DOTALL)
+            og_desc = re.search(
+                r'<meta[^>]+(?:property=["\']og:description["\']|name=["\']description["\'])[^>]+content=["\']([^"\']+)["\']',
+                body,
+                flags=re.IGNORECASE,
+            )
+
+            title = ""
+            if og_title:
+                title = html_lib.unescape(og_title.group(1)).strip()
+            elif title_tag:
+                title = html_lib.unescape(re.sub(r'\s+', ' ', title_tag.group(1))).strip()
+
+            desc = html_lib.unescape(og_desc.group(1)).strip() if og_desc else ""
+            if title and desc and desc.lower() not in title.lower():
+                return f"{title}. {desc[:180]}", text
+            if title:
+                return title, text
+    except Exception:
+        pass
+
+    # Fallback: turn URL slug into readable words
+    slug = urllib.parse.urlparse(text).path
+    words = re.findall(r'[a-zA-Z0-9]{2,}', slug.replace('-', ' ').replace('_', ' '))
+    cleaned_slug = " ".join(w for w in words if not w.isdigit() and w.lower() not in ('html', 'htm', 'news', 'article', 'amp'))
+    return (cleaned_slug or text), text
+
+
+def get_latest_news(category="top"):
+    """Fetches latest India headlines by category with 5-minute TTL caching."""
+    cat = category if category in CATEGORY_RSS_URLS else "top"
+    now = time.time()
+    cached = _latest_news_cache.get(cat)
+    if cached and cached["expires"] > now and cached["data"]:
+        return cached["data"]
+
+    rss_urls = [CATEGORY_RSS_URLS[cat]]
+    if cat == "top":
+        rss_urls.append("https://news.google.com/rss/search?q=India&hl=en-IN&gl=IN&ceid=IN:en")
+
+    for rss_url in rss_urls:
+        items = _parse_rss_feed(rss_url, max_items=6)
+        if items:
+            _latest_news_cache[cat] = {"expires": now + 300, "data": items}
+            return items
+
+    if cat == "top" and NEWS_API_KEY:
+        url = (
+            f"https://newsapi.org/v2/everything?q=India&apiKey={NEWS_API_KEY}"
+            "&language=en&sortBy=publishedAt&pageSize=6"
+        )
+        try:
+            response = _http.get(url, timeout=3.5)
+            if response.status_code == 200:
+                articles = response.json().get("articles", [])
+                if articles:
+                    items = [
+                        {
+                            "title": a.get("title") or "Untitled",
+                            "url": a.get("url") or "#",
+                            "source": (a.get("source") or {}).get("name") or "NewsAPI",
+                            "publishedAt": (a.get("publishedAt") or "")[:10],
+                        }
+                        for a in articles
+                        if a.get("title") and a.get("title") != "[Removed]"
+                    ]
+                    _latest_news_cache[cat] = {"expires": now + 300, "data": items}
+                    return items
+        except Exception:
+            pass
+
+    return (cached or {}).get("data", [])
+
+
+def get_free_deepseek_models():
+    """Returns candidate free models on OpenRouter (DeepSeek first, then fast free models)."""
+    configured_model = os.getenv("OPENROUTER_MODEL", "").strip()
+    candidates = []
+    if configured_model:
+        candidates.append(configured_model)
+
+    preferred_fast_free = (
+        "google/gemma-4-26b-a4b-it:free",
+        "google/gemma-4-31b-it:free",
+        "nvidia/nemotron-3.5-lightning:free",
+        "baidu/ernie-5.5-flash-preview:free",
+    )
+
+    now = time.time()
+    if _models_cache["expires"] <= now:
+        deepseek_free = []
+        other_fast_free = []
+        remaining_free = []
+        try:
+            resp = _http.get(OPENROUTER_MODELS_URL, timeout=3.0)
+            if resp.status_code == 200:
+                free_ids = []
+                for item in resp.json().get("data", []):
+                    model_id = item.get("id", "")
+                    pricing = item.get("pricing") or {}
+                    is_free = (
+                        model_id.endswith(":free")
+                        or (str(pricing.get("prompt")) == "0" and str(pricing.get("completion")) == "0")
+                    )
+                    if is_free:
+                        free_ids.append(model_id)
+                        if "deepseek" in model_id.lower():
+                            deepseek_free.append(model_id)
+
+                for p in preferred_fast_free:
+                    if p in free_ids and p not in deepseek_free:
+                        other_fast_free.append(p)
+                for mid in free_ids:
+                    if mid not in deepseek_free and mid not in other_fast_free:
+                        remaining_free.append(mid)
+        except Exception:
+            pass
+        _models_cache["data"] = deepseek_free + other_fast_free + remaining_free
+        _models_cache["expires"] = now + 1800
+
+    for m in _models_cache["data"]:
+        if m not in candidates and _rate_limited_until.get(m, 0) <= now:
+            candidates.append(m)
+
+    if "openrouter/free" not in candidates and _rate_limited_until.get("openrouter/free", 0) <= now:
+        candidates.append("openrouter/free")
+
+    return candidates
+
+
+def fallback_live_verification(news_text, live_articles, ml_prediction=None, ml_confidence=None):
+    """Computes a live-news + ML verification result when OpenRouter free limits are busy."""
+    claim_words = set(extract_keywords(news_text, limit=10).split())
+    hoax_terms = {"dead", "died", "killed", "death", "instant", "miracle", "microchip", "flat", "whatsapp"}
+    article_blob = " ".join((a.get("title") or "") + " " + (a.get("description") or "") for a in live_articles).lower()
+
+    overlap = sum(1 for w in claim_words if w in article_blob)
+    ratio = (overlap / len(claim_words)) if claim_words else 0.0
+
+    # Check if the claim asserts death/hoax terms absent from live news
+    claim_hoax = claim_words & hoax_terms
+    contradicted = any(term not in article_blob for term in claim_hoax) and bool(live_articles)
+
+    if contradicted or (not live_articles and ml_prediction == "FAKE NEWS"):
+        pct = 15
+        verdict = "FAKE"
+        if live_articles:
+            top = "; ".join(f"{a['title']} ({a['source']})" for a in live_articles[:2])
+            correct_news = f"Recent news reports do not support this claim. Latest coverage reports: {top}."
+        else:
+            correct_news = "No credible recent news coverage supports this claim."
+        explanation = "Submitted claim conflicts with or lacks support in live news coverage."
+    elif live_articles and ratio >= 0.55:
+        pct = min(92, max(72, int(65 + ratio * 25)))
+        verdict = "REAL"
+        top = "; ".join(f"{a['title']} ({a['source']})" for a in live_articles[:2])
+        correct_news = f"Live news reports align with this topic: {top}."
+        explanation = f"Found {len(live_articles)} matching live report(s) from verified news feeds."
+    elif live_articles:
+        pct = 50
+        verdict = "PARTIALLY TRUE"
+        top = "; ".join(f"{a['title']} ({a['source']})" for a in live_articles[:2])
+        correct_news = f"Related live coverage was found: {top}."
+        explanation = "Partial keyword match found in live headlines; verify exact details in the sources below."
+    else:
+        pct = 25 if ml_prediction == "FAKE NEWS" else 55
+        verdict = "FAKE" if ml_prediction == "FAKE NEWS" else "UNVERIFIED"
+        correct_news = "No matching live news reports were found for this exact claim right now."
+        explanation = "Try including specific names, dates, or events for stronger live coverage matching."
+
+    return {
+        "status": "success",
+        "is_fallback": True,
+        "verdict": verdict,
+        "correctness_percentage": pct,
+        "correct_news": correct_news,
+        "explanation": explanation,
+    }
+
+
+def _extract_json_payload(raw_text):
+    """Extracts JSON from model text, handling None, <think> tags, and markdown fences."""
+    if not isinstance(raw_text, str) or not raw_text.strip():
+        raise ValueError("Empty response from model.")
+    cleaned = re.sub(r'<think>.*?</think>', '', raw_text, flags=re.DOTALL).strip()
+    fence_match = re.search(r'```(?:json)?\s*(\{.*?\})\s*```', cleaned, flags=re.DOTALL)
+    if fence_match:
+        cleaned = fence_match.group(1)
+    else:
+        brace_match = re.search(r'\{.*\}', cleaned, flags=re.DOTALL)
+        if brace_match:
+            cleaned = brace_match.group(0)
+    return json.loads(cleaned)
+
+
+def verify_news_with_deepseek(news_text, live_articles, ml_prediction=None, ml_confidence=None):
+    """Uses OpenRouter's free models + live news context, with automatic live-news fallback."""
+    cache_key = re.sub(r'\s+', ' ', news_text.strip().lower())
+    now = time.time()
+    cached = _ai_cache.get(cache_key)
+    if cached and cached["expires"] > now:
+        return cached["result"]
+
+    api_key = os.getenv("OPENROUTER_API_KEY", "").strip()
+    if not api_key:
+        return fallback_live_verification(news_text, live_articles, ml_prediction, ml_confidence)
+
+    if live_articles:
+        context_lines = "\n".join(
+            f"- {a['title']} ({a['source']}, {a['publishedAt']})"
+            for a in live_articles[:4]
+        )
+    else:
+        context_lines = "No matching recent live news articles were found."
+
+    system_prompt = (
+        "Compare the news claim against the live headlines and verified facts. "
+        "Reply ONLY with compact JSON:\n"
+        '{"verdict": "REAL"|"PARTIALLY TRUE"|"FAKE"|"UNVERIFIED", '
+        '"correctness_percentage": <0-100 int>, '
+        '"correct_news": "<2 concise sentences of true facts>", '
+        '"explanation": "<1 concise sentence>"}'
+    )
+    user_prompt = f"Claim: {news_text}\nHeadlines:\n{context_lines}"
+
+    headers = {
+        "Authorization": f"Bearer {api_key}",
+        "Content-Type": "application/json",
+        "HTTP-Referer": "http://127.0.0.1:5000",
+        "X-Title": "VeriNews24",
+    }
+
+    for model_id in get_free_deepseek_models()[:5]:
+        payload = {
+            "model": model_id,
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            "temperature": 0.1,
+            "max_tokens": 800,
+        }
+        try:
+            resp = _http.post(OPENROUTER_URL, headers=headers, json=payload, timeout=10)
+            if resp.status_code == 429:
+                _rate_limited_until[model_id] = time.time() + 60
+                continue
+            if resp.status_code != 200:
+                continue
+
+            msg = resp.json()["choices"][0].get("message") or {}
+            content = msg.get("content") or msg.get("reasoning") or ""
+            parsed = _extract_json_payload(content)
+
+            pct = int(round(float(parsed.get("correctness_percentage", 0))))
+            pct = max(0, min(100, pct))
+            verdict = str(parsed.get("verdict", "UNVERIFIED")).upper()
+
+            result = {
+                "status": "success",
+                "model_used": model_id,
+                "verdict": verdict,
+                "correctness_percentage": pct,
+                "correct_news": parsed.get("correct_news", "No summary provided."),
+                "explanation": parsed.get("explanation", ""),
+            }
+            _ai_cache[cache_key] = {"expires": now + 600, "result": result}
+            return result
+        except Exception:
+            continue
+
+    return fallback_live_verification(news_text, live_articles, ml_prediction, ml_confidence)
+
+
+def get_dataset_count():
+    """Returns the current number of training samples stored in dataset.csv."""
+    if not os.path.exists(DATASET_PATH):
+        return 0
+    try:
+        df = pd.read_csv(DATASET_PATH)
+        return len(df)
+    except Exception:
+        return 0
+
+
+def learn_from_samples(samples):
+    """Appends/updates verified samples in dataset.csv and retrains the live ML model."""
+    global model, vectorizer
+
+    cleaned = []
+    for text, label in samples:
+        txt = re.sub(r'\s+', ' ', str(text or '')).strip()
+        if len(txt) >= 5 and label in (0, 1):
+            cleaned.append((txt, int(label)))
+
+    if not cleaned:
+        return {"learned": False, "added": 0, "total": get_dataset_count()}
+
+    with _learn_lock:
+        if os.path.exists(DATASET_PATH):
+            df = pd.read_csv(DATASET_PATH).dropna(subset=['text', 'label'])
+            df['text'] = df['text'].astype(str).str.strip()
+            df['label'] = df['label'].astype(int)
+        else:
+            df = pd.DataFrame(columns=['text', 'label'])
+
+        existing_labels = {t.lower(): lbl for t, lbl in zip(df['text'], df['label'])}
+        new_rows = []
+        updated_keys = set()
+
+        for txt, lbl in cleaned:
+            key = txt.lower()
+            if key not in existing_labels:
+                new_rows.append({'text': txt, 'label': lbl})
+                existing_labels[key] = lbl
+            elif existing_labels[key] != lbl:
+                updated_keys.add(key)
+                new_rows.append({'text': txt, 'label': lbl})
+                existing_labels[key] = lbl
+
+        if not new_rows:
+            return {"learned": False, "added": 0, "total": len(df)}
+
+        if updated_keys:
+            df = df[~df['text'].str.lower().isin(updated_keys)]
+
+        df = pd.concat([df, pd.DataFrame(new_rows)], ignore_index=True)
+        df.to_csv(DATASET_PATH, index=False)
+
+        model, vectorizer, _, total_rows = train_model(
+            DATASET_PATH, MODEL_PATH, VECTORIZER_PATH
+        )
+        return {"learned": True, "added": len(new_rows), "total": total_rows}
+
+
+def collect_auto_learning_samples(user_input, ai_result, related_sources):
+    """Extracts reliable labeled examples from AI fact-checks and live news articles."""
+    samples = []
+
+    if ai_result and ai_result.get("status") == "success" and not ai_result.get("is_fallback"):
+        verdict = ai_result.get("verdict", "")
+        pct = ai_result.get("correctness_percentage", 50)
+        if verdict == "REAL" or pct >= 75:
+            samples.append((user_input, 1))
+        elif verdict == "FAKE" or pct <= 30:
+            samples.append((user_input, 0))
+
+        correct_news = (ai_result.get("correct_news") or "").strip()
+        if len(correct_news) >= 20:
+            samples.append((correct_news, 1))
+
+    # Also learn current real-world headlines from live news sources
+    for article in (related_sources or [])[:3]:
+        title = (article.get("title") or "").strip()
+        if title:
+            samples.append((title, 1))
+
+    return samples
+
+
+def predict_news(text):
+    """Runs the local TF-IDF + Logistic Regression model on input text."""
+    if not (model and vectorizer and text):
+        return None, None
+    transformed = vectorizer.transform([text])
+    pred = model.predict(transformed)[0]
+    label_text = "REAL NEWS" if pred == 1 else "FAKE NEWS"
+    proba = model.predict_proba(transformed)[0]
+    confidence = round(max(proba) * 100, 2)
+    return label_text, confidence
+
+
+@app.route('/', methods=['GET', 'POST'])
+@app.route('/fact-checker', methods=['GET', 'POST'])
+def home():
+    if request.method == 'GET' and request.path == '/fact-checker':
+        return redirect('/#fact-checker')
+
+    ml_prediction = None
+    ml_confidence = None
+    resource_status = None
+    related_sources = []
+    ai_result = None
+    learn_status = None
+    user_input = ""
+    source_url = None
+    latest_news = []
+    selected_category = request.args.get('category', 'top').lower()
+    if selected_category not in CATEGORY_RSS_URLS:
+        selected_category = 'top'
+
+    if request.method == 'POST':
+        raw_input = request.form.get('news_text', '').strip()
+        teach_label = request.form.get('teach_label', '').strip()
+
+        if raw_input:
+            user_input, source_url = extract_claim_from_url(raw_input)
+            with ThreadPoolExecutor(max_workers=3) as pool:
+                news_future = pool.submit(get_latest_news, selected_category)
+                articles_future = pool.submit(fetch_related_articles, user_input)
+                pool.submit(get_free_deepseek_models)
+
+                if teach_label in ('0', '1'):
+                    learn_status = learn_from_samples([(user_input, int(teach_label))])
+
+                ml_prediction, ml_confidence = predict_news(user_input)
+                latest_news = news_future.result()
+                resource_status, related_sources = articles_future.result()
+
+            ai_result = verify_news_with_deepseek(
+                user_input, related_sources, ml_prediction, ml_confidence
+            )
+            if teach_label not in ('0', '1'):
+                auto_samples = collect_auto_learning_samples(user_input, ai_result, related_sources)
+                learn_status = learn_from_samples(auto_samples)
+        else:
+            latest_news = get_latest_news(selected_category)
+    else:
+        latest_news = get_latest_news(selected_category)
+
+    dataset_count = learn_status["total"] if learn_status else get_dataset_count()
+
+    return render_template(
+        'index.html',
+        prediction=ml_prediction,
+        confidence=ml_confidence,
+        resource_status=resource_status,
+        related_sources=related_sources,
+        ai_result=ai_result,
+        learn_status=learn_status,
+        dataset_count=dataset_count,
+        user_input=user_input,
+        source_url=source_url,
+        latest_news=latest_news,
+        selected_category=selected_category,
+    )
+
+
+@app.route('/api/news')
+def api_news():
+    """Returns category-filtered live news as JSON for instant tab switching."""
+    category = request.args.get('category', 'top').lower()
+    if category not in CATEGORY_RSS_URLS:
+        category = 'top'
+    return jsonify({"category": category, "articles": get_latest_news(category)})
+
+
+@app.route('/about')
+def about():
+    return redirect('/#about')
+
+
+if __name__ == '__main__':
+    app.run(debug=True)
