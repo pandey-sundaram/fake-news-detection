@@ -1,0 +1,10 @@
+[build]
+  publish = "public"
+
+# Proxy all requests through Netlify to the free Render Flask/ML backend.
+# Replace the Render URL below if your Render service gets a different subdomain.
+[[redirects]]
+  from = "/*"
+  to = "https://verinews24.onrender.com/:splat"
+  status = 200
+  force = true
