@@ -46,12 +46,17 @@ CATEGORY_RSS_URLS = {
 }
 
 if os.path.exists(MODEL_PATH) and os.path.exists(VECTORIZER_PATH):
-    with open(MODEL_PATH, 'rb') as file:
-        model = pickle.load(file)
-    with open(VECTORIZER_PATH, 'rb') as file:
-        vectorizer = pickle.load(file)
-else:
-    print("Warning: model.pkl or vectorizer.pkl not found. Please run train.py first.")
+    try:
+        with open(MODEL_PATH, 'rb') as file:
+            model = pickle.load(file)
+        with open(VECTORIZER_PATH, 'rb') as file:
+            vectorizer = pickle.load(file)
+    except Exception:
+        model = None
+        vectorizer = None
+
+if (model is None or vectorizer is None) and os.path.exists(DATASET_PATH):
+    model, vectorizer, _, _ = train_model(DATASET_PATH, MODEL_PATH, VECTORIZER_PATH)
 
 NEWS_API_KEY = os.getenv('NEWS_API_KEY', '').strip()
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
@@ -443,7 +448,7 @@ def verify_news_with_deepseek(news_text, live_articles, ml_prediction=None, ml_c
     headers = {
         "Authorization": f"Bearer {api_key}",
         "Content-Type": "application/json",
-        "HTTP-Referer": "http://127.0.0.1:5000",
+        "HTTP-Referer": os.getenv("SITE_URL", "https://github.com/pandey-sundaram/fake-news-detection"),
         "X-Title": "VeriNews24",
     }
 
@@ -667,5 +672,13 @@ def about():
     return redirect('/#about')
 
 
+@app.route('/health')
+def health():
+    """Health-check endpoint for cloud hosting platforms."""
+    return jsonify({"status": "ok"}), 200
+
+
 if __name__ == '__main__':
-    app.run(debug=True)
+    port = int(os.getenv("PORT", "5000"))
+    debug = os.getenv("FLASK_DEBUG", "false").lower() == "true"
+    app.run(host="0.0.0.0", port=port, debug=debug)

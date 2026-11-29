@@ -56,7 +56,9 @@ fake-news-detector/
 ├── dataset.csv             # Labeled news dataset (text, label)
 ├── model.pkl               # Trained Logistic Regression model
 ├── vectorizer.pkl          # Trained TF-IDF Vectorizer
-├── requirements.txt        # Python dependencies
+├── requirements.txt        # Python dependencies (including gunicorn)
+├── Procfile                # Production Gunicorn process definition
+├── render.yaml             # One-click free Render blueprint
 ├── .env.example            # Environment variable template
 ├── .gitignore              # Keeps .env and cache files out of Git
 ├── assets/
@@ -99,6 +101,22 @@ fake-news-detector/
 
 5. **Open in browser:**
    Visit `http://127.0.0.1:5000`.
+
+---
+
+## Free Cloud Hosting & Custom Domain (`dnshe.com`)
+
+You can host **VeriNews24** completely free using **Render** (Free Web Service + free automatic SSL/HTTPS):
+
+1. Create a free account at [render.com](https://render.com/) and click **New → Web Service** (or **New → Blueprint** using `render.yaml`).
+2. Connect the GitHub repo `pandey-sundaram/fake-news-detection`.
+3. Select the **Free** instance plan (`$0/month`):
+   - **Build Command:** `pip install -r requirements.txt`
+   - **Start Command:** `gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 60`
+4. Under **Environment**, add:
+   - `NEWS_API_KEY`
+   - `OPENROUTER_API_KEY`
+5. Once deployed, go to **Settings → Custom Domains → Add Custom Domain**, enter your `dnshe.com` domain, and add the `CNAME` / `A` DNS records shown by Render inside your **dnshe.com** DNS panel. Render automatically issues a free SSL certificate once DNS propagates.
 
 ---
 
