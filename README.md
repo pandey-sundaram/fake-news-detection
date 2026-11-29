@@ -6,7 +6,11 @@
 
 ## Preview
 
-![VeriNews24 Platform Screenshot](assets/screenshot.png)
+![VeriNews24 Desktop Preview](assets/home-preview.jpg)
+
+### Full Page Overview
+
+![VeriNews24 Full Page Screenshot](assets/screenshot.png)
 
 ---
 
@@ -56,6 +60,7 @@ fake-news-detector/
 ├── .env.example            # Environment variable template
 ├── .gitignore              # Keeps .env and cache files out of Git
 ├── assets/
+│   ├── home-preview.jpg    # Desktop preview screenshot
 │   └── screenshot.png      # Full-page VeriNews24 preview screenshot
 ├── templates/
 │   └── index.html          # Single-page VeriNews24 web UI
