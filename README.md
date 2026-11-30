@@ -1,5 +1,7 @@
 # VeriNews24 — Fake News Detection & Live Fact-Check Platform
 
+> **Live Website:** [https://verinews24.cc.cd](https://verinews24.cc.cd)
+
 **VeriNews24** is a B.Tech CSE NLP & Machine Learning web application built with **Python, Flask, scikit-learn, and live news feeds**. It analyzes news headlines, claims, or article URLs to predict whether a claim resembles fake or real news, checks live news coverage, estimates **how much of the news is correct (`0%–100%`)**, and displays **verified facts**.
 
 ---
@@ -34,7 +36,17 @@
   - **Voice Input** using the browser Web Speech API (`SpeechRecognition`).
   - **Copy Result** button for formatted fact-check sharing.
   - **Recently Checked** history strip (`localStorage`).
-- **Animated Platen Newsroom UI:** Single-page smooth-scroll layout (`Home`, `Fact-Checker`, `About the Product`), **System / Light / Dark** theme modes, live **analog + digital clock and date**, and custom SVG logo & favicon.
+- **Animated Platen Newsroom UI:** Single-page smooth-scroll layout (`Home`, `Fact-Checker`, `About the Product`), **System / Light / Dark** theme modes, live **analog + digital clock and date**, mobile-responsive design, and custom SVG logo & favicon.
+
+---
+
+## How It Works
+
+1. **Input Parsing:** Accepts plain headlines, multi-sentence claims, voice-to-text transcripts, or public `http://` / `https://` article URLs (extracting title and description automatically).
+2. **TF-IDF + Logistic Regression:** Converts text into TF-IDF vectors and predicts `REAL NEWS` or `FAKE NEWS` with a confidence score.
+3. **Parallel Live News Search:** Queries **Google News RSS** and **NewsAPI** concurrently to find matching reports (`Resource Available` / `No Resource Available`).
+4. **AI Verification & Accuracy Score:** Evaluates the claim against live headlines to generate a `0%–100%` correctness percentage, verdict, and verified facts brief (with an automatic live-news fallback if free AI limits are busy).
+5. **Continuous Learning:** Saves newly verified examples and user **Teach** corrections into `dataset.csv` and retrains `model.pkl` and `vectorizer.pkl` immediately.
 
 ---
 
@@ -56,12 +68,7 @@ fake-news-detector/
 ├── dataset.csv             # Labeled news dataset (text, label)
 ├── model.pkl               # Trained Logistic Regression model
 ├── vectorizer.pkl          # Trained TF-IDF Vectorizer
-├── requirements.txt        # Python dependencies (including gunicorn)
-├── Procfile                # Production Gunicorn process definition
-├── render.yaml             # One-click free Render blueprint
-├── netlify.toml            # Netlify reverse-proxy config to Render backend
-├── public/
-│   └── index.html          # Netlify publish placeholder
+├── requirements.txt        # Python dependencies
 ├── .env.example            # Environment variable template
 ├── .gitignore              # Keeps .env and cache files out of Git
 ├── assets/
@@ -103,33 +110,28 @@ fake-news-detector/
    ```
 
 5. **Open in browser:**
-   Visit `http://127.0.0.1:5000`.
+   Visit `http://127.0.0.1:5000` (or try the hosted site at [https://verinews24.cc.cd](https://verinews24.cc.cd)).
 
 ---
 
-## Free Cloud Hosting & Custom Domain (`dnshe.com`)
+## Routes & API Endpoints
 
-You can host **VeriNews24** completely free using **Render** (Free Web Service + free automatic SSL/HTTPS):
+| Route | Method | Description |
+| --- | --- | --- |
+| `/` | `GET`, `POST` | Renders the unified VeriNews24 platform and runs claim verification |
+| `/fact-checker` | `GET`, `POST` | Redirects to `/#fact-checker` (`GET`) or runs claim verification (`POST`) |
+| `/about` | `GET` | Redirects to the `/#about` product overview section |
+| `/api/news?category=top` | `GET` | Returns cached live headlines (`top`, `business`, `tech`, `science`, `sports`) |
+| `/health` | `GET` | Service health check returning `{"status": "ok"}` |
 
-1. Create a free account at [render.com](https://render.com/) and click **New → Web Service** (or **New → Blueprint** using `render.yaml`).
-2. Connect the GitHub repo `pandey-sundaram/fake-news-detection`.
-3. Select the **Free** instance plan (`$0/month`):
-   - **Build Command:** `pip install -r requirements.txt`
-   - **Start Command:** `gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 60`
-4. Under **Environment**, add:
-   - `NEWS_API_KEY`
-   - `OPENROUTER_API_KEY`
-5. Once deployed, go to **Settings → Custom Domains → Add Custom Domain**, enter your `dnshe.com` domain, and add the `CNAME` / `A` DNS records shown by Render inside your **dnshe.com** DNS panel. Render automatically issues a free SSL certificate once DNS propagates.
+---
 
-### Option B: Route Through Netlify + `dnshe.com` (Free)
+## Sample Inputs to Try
 
-Because Netlify does not run persistent Python/scikit-learn servers, keep the Python backend on **Render (Free)** and proxy through **Netlify (Free)**:
-
-1. Deploy the backend on Render first (steps above) and copy your `https://<your-app>.onrender.com` URL.
-2. If your Render URL differs from `https://verinews24.onrender.com`, update it inside `netlify.toml`.
-3. Sign in at [app.netlify.com](https://app.netlify.com/) → **Add new site → Import an existing project** → select `pandey-sundaram/fake-news-detection`.
-4. Netlify automatically reads `netlify.toml` (`publish = "public"` and `200` proxy rule).
-5. Go to **Domain management → Add a domain**, enter your `dnshe.com` domain, and point your `dnshe.com` DNS records (`CNAME` / `A`) to Netlify.
+- **Real / Factual:** `ISRO Gaganyaan mission update`
+- **Real / Policy:** `RBI announces new UPI guidelines`
+- **Fake / Myth:** `Drinking cold water after meals causes instant heart failure`
+- **URL Check:** Paste any public news article link (`https://...`) directly into the input box.
 
 ---
 
