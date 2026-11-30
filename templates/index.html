@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0b1120">
     <title>VeriNews24 — Live News &amp; Fact-Check Desk</title>
     <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
     <script>
@@ -767,28 +768,31 @@
                 }
             }, { passive: true });
 
-            // 3D Magnetic Tilt + Cursor Spotlight on Cards
+            // 3D Magnetic Tilt + Cursor Spotlight on Cards (desktop/hover devices)
             var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            var hasHover = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
             if (!reduceMotion) {
-                var tiltCards = document.querySelectorAll(
-                    '.home-news-card, .source-card, .pipeline-step, .about-stat, .hero-stat-box, .stat-card, .team-card'
-                );
-                tiltCards.forEach(function (card) {
-                    card.classList.add('tilt-card');
-                    card.addEventListener('mousemove', function (e) {
-                        var rect = card.getBoundingClientRect();
-                        var x = e.clientX - rect.left;
-                        var y = e.clientY - rect.top;
-                        var rx = ((y / rect.height) - 0.5) * -7;
-                        var ry = ((x / rect.width) - 0.5) * 7;
-                        card.style.setProperty('--mx', x + 'px');
-                        card.style.setProperty('--my', y + 'px');
-                        card.style.transform = 'perspective(700px) rotateX(' + rx.toFixed(2) + 'deg) rotateY(' + ry.toFixed(2) + 'deg) translateY(-4px)';
+                if (hasHover) {
+                    var tiltCards = document.querySelectorAll(
+                        '.home-news-card, .source-card, .pipeline-step, .about-stat, .hero-stat-box, .stat-card, .team-card'
+                    );
+                    tiltCards.forEach(function (card) {
+                        card.classList.add('tilt-card');
+                        card.addEventListener('mousemove', function (e) {
+                            var rect = card.getBoundingClientRect();
+                            var x = e.clientX - rect.left;
+                            var y = e.clientY - rect.top;
+                            var rx = ((y / rect.height) - 0.5) * -7;
+                            var ry = ((x / rect.width) - 0.5) * 7;
+                            card.style.setProperty('--mx', x + 'px');
+                            card.style.setProperty('--my', y + 'px');
+                            card.style.transform = 'perspective(700px) rotateX(' + rx.toFixed(2) + 'deg) rotateY(' + ry.toFixed(2) + 'deg) translateY(-4px)';
+                        });
+                        card.addEventListener('mouseleave', function () {
+                            card.style.transform = '';
+                        });
                     });
-                    card.addEventListener('mouseleave', function () {
-                        card.style.transform = '';
-                    });
-                });
+                }
 
                 // Lightweight Animated Platen Constellation Background
                 var canvas = document.getElementById('platen-bg');
@@ -797,7 +801,7 @@
                     var w = 0, h = 0;
                     var mouse = { x: -9999, y: -9999 };
                     var nodes = [];
-                    var COUNT = 34;
+                    var COUNT = window.innerWidth < 640 ? 16 : 34;
 
                     function resizeCanvas() {
                         w = canvas.width = window.innerWidth;

@@ -1933,3 +1933,294 @@ code {
 .team-grid-top .team-name {
     font-size: 15.5px;
 }
+
+/* Mobile & Touch Optimization */
+button,
+a,
+input,
+textarea {
+    touch-action: manipulation;
+}
+
+html,
+body {
+    max-width: 100%;
+    overflow-x: hidden;
+}
+
+@media (max-width: 640px) {
+    .masthead-inner {
+        padding: 14px 14px 12px;
+    }
+
+    .brand-row {
+        gap: 8px;
+        margin-bottom: 10px;
+    }
+
+    .edition-tag {
+        display: none;
+    }
+
+    .brand-controls {
+        width: 100%;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    .live-badge {
+        font-size: 10px;
+        padding: 4px 10px;
+        letter-spacing: 0.9px;
+    }
+
+    .theme-btn {
+        font-size: 11px;
+        padding: 5px 9px;
+    }
+
+    .clock-widget {
+        padding: 4px 9px 4px 6px;
+        gap: 7px;
+    }
+
+    .analog-clock {
+        width: 32px;
+        height: 32px;
+    }
+
+    .digital-time {
+        font-size: 11.5px;
+    }
+
+    .digital-date {
+        font-size: 10px;
+    }
+
+    .masthead-main {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+    }
+
+    .brand-logo {
+        width: 36px;
+        height: 36px;
+    }
+
+    .site-title {
+        font-size: 28px;
+    }
+
+    .site-tagline {
+        font-size: 13.5px;
+        margin-top: 4px;
+    }
+
+    .main-nav {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+    }
+
+    .nav-link {
+        text-align: center;
+        padding: 9px 6px;
+        font-size: 12px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .ticker-inner {
+        height: 34px;
+    }
+
+    .ticker-label {
+        font-size: 10px;
+        padding: 0 10px;
+    }
+
+    .ticker-item {
+        font-size: 12px;
+    }
+
+    .page-wrapper {
+        padding: 0 12px;
+        margin: 14px auto 28px;
+    }
+
+    .page-section {
+        scroll-margin-top: 14px;
+        margin-bottom: 12px;
+    }
+
+    .panel {
+        padding: 16px 14px;
+        border-radius: 12px;
+        margin-bottom: 14px;
+    }
+
+    .panel-header h2,
+    .section-title {
+        font-size: 20px;
+    }
+
+    .team-panel-top {
+        padding: 14px;
+        margin-bottom: 14px;
+    }
+
+    .team-grid-top,
+    .team-grid,
+    .home-news-grid,
+    .sources-grid,
+    .metrics-grid,
+    .pipeline-grid,
+    .about-stats-grid,
+    .about-two-col {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .hero-heading {
+        font-size: 22px;
+    }
+
+    .hero-lead {
+        font-size: 14px;
+        margin-bottom: 14px;
+    }
+
+    .hero-search-form {
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .hero-search-form input,
+    .verify-form textarea {
+        min-width: 0;
+        width: 100%;
+        font-size: 16px;
+        padding: 12px 14px;
+    }
+
+    .hero-search-form .btn-verify,
+    .about-hero .btn-verify,
+    .about-hero .btn-outline {
+        width: 100%;
+        text-align: center;
+        min-height: 44px;
+    }
+
+    .hero-links {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+    }
+
+    .hero-links .btn-outline,
+    .hero-links .btn-ghost {
+        text-align: center;
+    }
+
+    .hero-stats {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .hero-stat-box {
+        padding: 10px 8px;
+    }
+
+    .hero-stat-num {
+        font-size: 18px;
+    }
+
+    .hero-stat-sub {
+        font-size: 10.5px;
+        display: block;
+        line-height: 1.25;
+    }
+
+    .category-tabs {
+        width: 100%;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding-bottom: 4px;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+    }
+
+    .category-tabs::-webkit-scrollbar {
+        display: none;
+    }
+
+    .cat-tab {
+        flex-shrink: 0;
+        padding: 7px 13px;
+    }
+
+    .form-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .action-buttons {
+        width: 100%;
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 8px;
+    }
+
+    .btn-voice,
+    .btn-verify {
+        min-height: 44px;
+        justify-content: center;
+    }
+
+    .verdict-card {
+        padding: 15px 14px;
+    }
+
+    .verdict-badge {
+        font-size: 17px;
+        padding: 6px 14px;
+    }
+
+    .score-value {
+        font-size: 26px;
+    }
+
+    .learning-bar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .teach-form {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .btn-teach {
+        min-height: 40px;
+    }
+
+    .about-heading {
+        font-size: 24px;
+    }
+
+    .stack-row {
+        flex-direction: column;
+        gap: 2px;
+    }
+}
+
+@media (max-width: 420px) {
+    .hero-stats {
+        grid-template-columns: 1fr;
+    }
+}
