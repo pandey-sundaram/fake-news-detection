@@ -44,19 +44,19 @@
 ## How It Works
 
 1. **Input Parsing:** Accepts plain headlines, multi-sentence claims, voice-to-text transcripts, or public `http://` / `https://` article URLs (extracting title and description automatically).
-2. **TF-IDF + Logistic Regression:** Converts text into TF-IDF vectors and predicts `REAL NEWS` or `FAKE NEWS` with a confidence score.
-3. **Parallel Live News Search:** Queries **Google News RSS** and **NewsAPI** concurrently to find matching reports (`Resource Available` / `No Resource Available`).
+2. **TF-IDF + Logistic Regression:** Converts text into unlimited-vocabulary TF-IDF vectors and predicts `REAL NEWS` or `FAKE NEWS` with a confidence score.
+3. **Parallel Live News & Wire Agency Check:** Queries **Google News RSS**, **NewsAPI**, **ANI News (`aninews.in`)**, and **Reuters (`reuters.com`)** concurrently to compute coverage status and individual wire agency match scores (`0%–100%`).
 4. **AI Verification & Accuracy Score:** Evaluates the claim against live headlines to generate a `0%–100%` correctness percentage, verdict, and verified facts brief (with an automatic live-news fallback if free AI limits are busy).
-5. **Continuous Learning:** Saves newly verified examples and user **Teach** corrections into `dataset.csv` and retrains `model.pkl` and `vectorizer.pkl` immediately.
+5. **Unlimited Continuous Learning:** Saves newly verified claims, true facts, live headlines, ANI/Reuters matches, and user **Teach** corrections persistently (`dataset.csv` locally / **Netlify Blobs** in production) and retrains immediately.
 
 ---
 
 ## Tech Stack
 
-- **Backend:** Python, Flask
-- **NLP / ML:** scikit-learn (`TfidfVectorizer`, `LogisticRegression`), Pandas
-- **Live News & Verification:** NewsAPI, Google News RSS (XML), OpenRouter Free Tier (`openrouter/free` & active `:free` models) with live-news fallback
-- **Frontend:** HTML5 (Jinja2), CSS3 (Platen theme & animations), Vanilla JavaScript
+- **Local Backend:** Python, Flask, scikit-learn (`TfidfVectorizer`, `LogisticRegression`), Pandas
+- **Serverless Production API:** Netlify Functions (Node.js ESM) & Netlify Blobs (`@netlify/blobs`)
+- **Live News, Wires & Verification:** NewsAPI, Google News RSS (XML), ANI News, Reuters, OpenRouter Free Tier (`openrouter/free` & active `:free` models) with live-news fallback
+- **Frontend:** HTML5, CSS3 (Platen theme & animations), Vanilla JavaScript
 
 ---
 
@@ -64,23 +64,33 @@
 
 ```text
 fake-news-detector/
-├── app.py                  # Flask server, live news fetchers, OpenRouter verifier, continuous learning
-├── train.py                # Reusable TF-IDF + Logistic Regression training script
-├── dataset.csv             # Labeled news dataset (text, label)
-├── model.pkl               # Trained Logistic Regression model
-├── vectorizer.pkl          # Trained TF-IDF Vectorizer
-├── requirements.txt        # Python dependencies
-├── .env.example            # Environment variable template
-├── .gitignore              # Keeps .env and cache files out of Git
+├── app.py                      # Local Flask server, wire checks, OpenRouter verifier, continuous learning
+├── train.py                    # Reusable unlimited-vocabulary TF-IDF + Logistic Regression trainer
+├── dataset.csv                 # Clean 20-row starter dataset (grows continuously)
+├── model.pkl                   # Trained Logistic Regression model
+├── vectorizer.pkl              # Trained TF-IDF Vectorizer
+├── requirements.txt            # Python dependencies
+├── package.json                # Node dependencies (@netlify/blobs)
+├── netlify.toml                # Netlify build & API routing config
+├── .env.example                # Environment variable template
+├── .gitignore                  # Keeps .env, node_modules, and cache files out of Git
+├── netlify/
+│   └── functions/
+│       ├── _shared.mjs         # Shared RSS, NewsAPI, keyword, and starter dataset helpers
+│       ├── news.mjs            # Category-filtered live headlines API (/api/news)
+│       └── verify.mjs          # Pure-JS TF-IDF + LR, ANI/Reuters check, OpenRouter & Blobs (/api/verify)
+├── public/
+│   ├── index.html              # Static VeriNews24 web UI for Netlify
+│   └── static/                 # Copied CSS, favicon.svg, and logo.svg
 ├── assets/
-│   ├── home-preview.jpg    # Desktop preview screenshot
-│   └── screenshot.png      # Full-page VeriNews24 preview screenshot
+│   ├── home-preview.jpg        # Desktop preview screenshot
+│   └── screenshot.png          # Full-page VeriNews24 preview screenshot
 ├── templates/
-│   └── index.html          # Single-page VeriNews24 web UI
+│   └── index.html              # Flask Jinja2 single-page template
 └── static/
-    ├── style.css           # Platen theme (Light/Dark/System) & animations
-    ├── favicon.svg         # Browser tab favicon
-    └── logo.svg            # VeriNews24 masthead emblem
+    ├── style.css               # Platen theme (Light/Dark/System) & animations
+    ├── favicon.svg             # Browser tab favicon
+    └── logo.svg                # VeriNews24 masthead emblem
 ```
 
 ---
@@ -123,6 +133,7 @@ fake-news-detector/
 | `/fact-checker` | `GET`, `POST` | Redirects to `/#fact-checker` (`GET`) or runs claim verification (`POST`) |
 | `/about` | `GET` | Redirects to the `/#about` product overview section |
 | `/api/news?category=top` | `GET` | Returns cached live headlines (`top`, `business`, `tech`, `science`, `sports`) |
+| `/api/verify` | `GET`, `POST` | Returns dataset count (`GET`) or runs ML, ANI/Reuters, AI check & Blobs learning (`POST`) |
 | `/health` | `GET` | Service health check returning `{"status": "ok"}` |
 
 ---
