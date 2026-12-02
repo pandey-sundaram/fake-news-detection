@@ -2079,7 +2079,8 @@ body {
     .metrics-grid,
     .pipeline-grid,
     .about-stats-grid,
-    .about-two-col {
+    .about-two-col,
+    .wire-verify-grid {
         grid-template-columns: 1fr;
         gap: 10px;
     }
@@ -2222,5 +2223,119 @@ body {
 @media (max-width: 420px) {
     .hero-stats {
         grid-template-columns: 1fr;
+    }
+}
+
+/* Wire Agency Cross-Check (ANI & Reuters) */
+.wire-verify-section {
+    margin-bottom: 18px;
+}
+
+.wire-verify-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 8px;
+}
+
+.wire-verify-card {
+    background: var(--card-soft);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
+}
+
+.wire-verify-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-hover);
+}
+
+.wire-verify-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 8px;
+}
+
+.wire-verify-name {
+    display: block;
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--heading-ink);
+}
+
+.wire-verify-domain {
+    display: block;
+    font-size: 11px;
+    color: var(--muted);
+}
+
+.wire-score-pill {
+    font-size: 13px;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-variant-numeric: tabular-nums;
+}
+
+.wire-badge-real { background: var(--real-bg); color: var(--real); border: 1px solid var(--real-border); }
+.wire-badge-partial { background: var(--partial-bg); color: var(--partial); border: 1px solid var(--partial-border); }
+.wire-badge-fake { background: var(--fake-bg); color: var(--fake); border: 1px solid var(--fake-border); }
+.wire-badge-none { background: var(--pill-bg); color: var(--muted); border: 1px solid var(--border); }
+
+.wire-meter-track {
+    width: 100%;
+    height: 7px;
+    background: var(--meter-track);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 8px;
+}
+
+.wire-meter-fill {
+    height: 100%;
+    border-radius: 999px;
+    transform-origin: left center;
+    animation: meterGrow 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.wire-fill-real { background: #16a34a; }
+.wire-fill-partial { background: #d97706; }
+.wire-fill-fake { background: #dc2626; }
+.wire-fill-none { background: transparent; }
+
+.wire-verify-status {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink-soft);
+    margin-bottom: 5px;
+}
+
+.wire-verify-headline {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--accent);
+    text-decoration: none;
+    line-height: 1.4;
+}
+
+.wire-verify-headline:hover {
+    text-decoration: underline;
+}
+
+.wire-verify-empty {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--muted);
+}
+
+@media (max-width: 640px) {
+    .wire-verify-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
     }
 }

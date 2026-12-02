@@ -28,14 +28,40 @@ VECTORIZER_PATH = 'vectorizer.pkl'
 model = None
 vectorizer = None
 _learn_lock = threading.Lock()
-_http = requests.Session()
-_http.headers.update({"User-Agent": "VeriNews24/1.0"})
+_thread_local = threading.local()
+
+
+def _get_http():
+    """Returns a thread-local requests.Session for safe concurrent connection reuse."""
+    sess = getattr(_thread_local, "session", None)
+    if sess is None:
+        sess = requests.Session()
+        sess.headers.update({"User-Agent": "VeriNews24/1.0"})
+        _thread_local.session = sess
+    return sess
+
+
+class _HttpProxy:
+    def get(self, *args, **kwargs):
+        return _get_http().get(*args, **kwargs)
+
+    def post(self, *args, **kwargs):
+        return _get_http().post(*args, **kwargs)
+
+
+_http = _HttpProxy()
 
 _latest_news_cache = {}
 _articles_cache = {}
+_wire_cache = {}
 _ai_cache = {}
 _models_cache = {"expires": 0.0, "data": []}
 _rate_limited_until = {}
+
+WIRE_AGENCIES = (
+    {"key": "ani", "name": "ANI News", "domain": "aninews.in", "tokens": ("ani", "aninews")},
+    {"key": "reuters", "name": "Reuters", "domain": "reuters.com", "tokens": ("reuters",)},
+)
 
 CATEGORY_RSS_URLS = {
     "top": "https://news.google.com/rss/headlines/section/topic/NATION?hl=en-IN&gl=IN&ceid=IN:en",
@@ -76,8 +102,8 @@ def extract_keywords(text, limit=5):
     return " ".join(keywords[:limit])
 
 
-def search_news_api(query):
-    """Searches NewsAPI for recent matching articles."""
+def search_news_api(query, domains=None):
+    """Searches NewsAPI for recent matching articles, optionally filtered by domain."""
     if not NEWS_API_KEY or not query:
         return []
 
@@ -85,6 +111,8 @@ def search_news_api(query):
         f"https://newsapi.org/v2/everything?q={urllib.parse.quote(query)}"
         f"&apiKey={NEWS_API_KEY}&language=en&sortBy=relevancy&pageSize=4"
     )
+    if domains:
+        url += f"&domains={urllib.parse.quote(domains)}"
     try:
         response = _http.get(url, timeout=3.5)
         if response.status_code == 200:
@@ -183,6 +211,118 @@ def fetch_related_articles(user_input):
     result = ("Resource Available" if merged else "No Resource Available", merged)
     _articles_cache[cache_key] = {"expires": now + 300, "result": result}
     return result
+
+
+def _score_wire_agency(user_input, agency, candidates):
+    """Computes a match score (0-100%) for a single wire agency against fetched articles."""
+    tokens = agency["tokens"]
+    domain = agency["domain"]
+    agency_articles = [
+        a for a in candidates
+        if domain in (a.get("url") or "").lower()
+        or any(tok in (a.get("source") or "").lower() for tok in tokens)
+    ]
+
+    if not agency_articles:
+        return {
+            "key": agency["key"],
+            "name": agency["name"],
+            "domain": domain,
+            "score": 0,
+            "status": "No Report Found",
+            "badge": "none",
+            "headline": None,
+            "url": None,
+            "publishedAt": "",
+        }
+
+    claim_words = set(extract_keywords(user_input, limit=10).split())
+    hoax_terms = {"dead", "died", "killed", "death", "instant", "miracle", "microchip", "flat", "whatsapp"}
+
+    best_article = agency_articles[0]
+    best_overlap = -1
+    for art in agency_articles:
+        blob = ((art.get("title") or "") + " " + (art.get("description") or "")).lower()
+        overlap = sum(1 for w in claim_words if w in blob)
+        if overlap > best_overlap:
+            best_overlap = overlap
+            best_article = art
+
+    best_blob = ((best_article.get("title") or "") + " " + (best_article.get("description") or "")).lower()
+    ratio = (best_overlap / len(claim_words)) if claim_words else 0.0
+    claim_hoax = claim_words & hoax_terms
+    contradicted = any(term not in best_blob for term in claim_hoax)
+
+    if contradicted:
+        score = 10
+        status = "Contradicted"
+        badge = "fake"
+    elif ratio >= 0.55:
+        score = min(98, int(68 + ratio * 30))
+        status = "Verified Match"
+        badge = "real"
+    elif ratio >= 0.25:
+        score = int(42 + ratio * 35)
+        status = "Partial Match"
+        badge = "partial"
+    else:
+        score = max(18, int(ratio * 55))
+        status = "Low Relevance"
+        badge = "partial"
+
+    return {
+        "key": agency["key"],
+        "name": agency["name"],
+        "domain": domain,
+        "score": score,
+        "status": status,
+        "badge": badge,
+        "headline": best_article.get("title"),
+        "url": best_article.get("url"),
+        "publishedAt": best_article.get("publishedAt") or "",
+    }
+
+
+def _fetch_single_wire(agency, broad_query, short_query):
+    """Queries Google News RSS and NewsAPI scoped to a specific wire agency."""
+    domain = agency["domain"]
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        rss_f = pool.submit(search_google_news_rss, f"site:{domain} {broad_query}", 3)
+        api_f = pool.submit(search_news_api, broad_query, domain)
+        candidates = rss_f.result() + api_f.result()
+
+    if not candidates and short_query != broad_query:
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            rss_f = pool.submit(search_google_news_rss, f"site:{domain} {short_query}", 3)
+            api_f = pool.submit(search_news_api, short_query, domain)
+            candidates = rss_f.result() + api_f.result()
+
+    return candidates
+
+
+def verify_wire_agencies(user_input):
+    """Cross-checks the user claim against ANI News and Reuters in parallel."""
+    cache_key = re.sub(r'\s+', ' ', user_input.strip().lower())
+    now = time.time()
+    cached = _wire_cache.get(cache_key)
+    if cached and cached["expires"] > now:
+        return cached["data"]
+
+    broad_query = extract_keywords(user_input, limit=5) or user_input.strip()[:80]
+    short_query = extract_keywords(user_input, limit=2) or broad_query
+
+    with ThreadPoolExecutor(max_workers=len(WIRE_AGENCIES)) as pool:
+        futures = [
+            (agency, pool.submit(_fetch_single_wire, agency, broad_query, short_query))
+            for agency in WIRE_AGENCIES
+        ]
+        results = [
+            _score_wire_agency(user_input, agency, fut.result())
+            for agency, fut in futures
+        ]
+
+    _wire_cache[cache_key] = {"expires": now + 300, "data": results}
+    return results
 
 
 def _is_public_http_url(text):
@@ -452,7 +592,7 @@ def verify_news_with_deepseek(news_text, live_articles, ml_prediction=None, ml_c
         "X-Title": "VeriNews24",
     }
 
-    for model_id in get_free_deepseek_models()[:5]:
+    for model_id in get_free_deepseek_models()[:2]:
         payload = {
             "model": model_id,
             "messages": [
@@ -463,7 +603,7 @@ def verify_news_with_deepseek(news_text, live_articles, ml_prediction=None, ml_c
             "max_tokens": 800,
         }
         try:
-            resp = _http.post(OPENROUTER_URL, headers=headers, json=payload, timeout=10)
+            resp = _http.post(OPENROUTER_URL, headers=headers, json=payload, timeout=7)
             if resp.status_code == 429:
                 _rate_limited_until[model_id] = time.time() + 60
                 continue
@@ -555,8 +695,8 @@ def learn_from_samples(samples):
         return {"learned": True, "added": len(new_rows), "total": total_rows}
 
 
-def collect_auto_learning_samples(user_input, ai_result, related_sources):
-    """Extracts reliable labeled examples from AI fact-checks and live news articles."""
+def collect_auto_learning_samples(user_input, ai_result, related_sources, wire_checks=None):
+    """Extracts reliable labeled examples from AI fact-checks, live news, and wire agencies."""
     samples = []
 
     if ai_result and ai_result.get("status") == "success" and not ai_result.get("is_fallback"):
@@ -571,11 +711,17 @@ def collect_auto_learning_samples(user_input, ai_result, related_sources):
         if len(correct_news) >= 20:
             samples.append((correct_news, 1))
 
-    # Also learn current real-world headlines from live news sources
-    for article in (related_sources or [])[:3]:
+    # Learn all unique current real-world headlines from live sources (unlimited growth)
+    for article in (related_sources or []):
         title = (article.get("title") or "").strip()
         if title:
             samples.append((title, 1))
+
+    # Also learn verified headlines returned by ANI News & Reuters wire agencies
+    for wire in (wire_checks or []):
+        headline = (wire.get("headline") or "").strip()
+        if headline:
+            samples.append((headline, 1))
 
     return samples
 
@@ -603,6 +749,7 @@ def home():
     resource_status = None
     related_sources = []
     ai_result = None
+    wire_checks = []
     learn_status = None
     user_input = ""
     source_url = None
@@ -617,9 +764,10 @@ def home():
 
         if raw_input:
             user_input, source_url = extract_claim_from_url(raw_input)
-            with ThreadPoolExecutor(max_workers=3) as pool:
+            with ThreadPoolExecutor(max_workers=4) as pool:
                 news_future = pool.submit(get_latest_news, selected_category)
                 articles_future = pool.submit(fetch_related_articles, user_input)
+                wire_future = pool.submit(verify_wire_agencies, user_input)
                 pool.submit(get_free_deepseek_models)
 
                 if teach_label in ('0', '1'):
@@ -628,12 +776,15 @@ def home():
                 ml_prediction, ml_confidence = predict_news(user_input)
                 latest_news = news_future.result()
                 resource_status, related_sources = articles_future.result()
+                wire_checks = wire_future.result()
 
             ai_result = verify_news_with_deepseek(
                 user_input, related_sources, ml_prediction, ml_confidence
             )
             if teach_label not in ('0', '1'):
-                auto_samples = collect_auto_learning_samples(user_input, ai_result, related_sources)
+                auto_samples = collect_auto_learning_samples(
+                    user_input, ai_result, related_sources, wire_checks
+                )
                 learn_status = learn_from_samples(auto_samples)
         else:
             latest_news = get_latest_news(selected_category)
@@ -649,6 +800,7 @@ def home():
         resource_status=resource_status,
         related_sources=related_sources,
         ai_result=ai_result,
+        wire_checks=wire_checks,
         learn_status=learn_status,
         dataset_count=dataset_count,
         user_input=user_input,

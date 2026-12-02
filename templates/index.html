@@ -364,6 +364,34 @@
                             {% endif %}
                         </div>
 
+                        {% if wire_checks %}
+                        <div class="wire-verify-section">
+                            <span class="metric-label">Wire Agency Cross-Check (ANI &amp; Reuters)</span>
+                            <div class="wire-verify-grid">
+                                {% for wire in wire_checks %}
+                                <div class="wire-verify-card">
+                                    <div class="wire-verify-top">
+                                        <div>
+                                            <strong class="wire-verify-name">{{ wire.name }}</strong>
+                                            <span class="wire-verify-domain">{{ wire.domain }}</span>
+                                        </div>
+                                        <span class="wire-score-pill wire-badge-{{ wire.badge }}">{{ wire.score }}%</span>
+                                    </div>
+                                    <div class="wire-meter-track">
+                                        <div class="wire-meter-fill wire-fill-{{ wire.badge }}" style="width: {{ wire.score }}%;"></div>
+                                    </div>
+                                    <div class="wire-verify-status">{{ wire.status }}</div>
+                                    {% if wire.headline %}
+                                    <a href="{{ wire.url }}" target="_blank" class="wire-verify-headline">{{ wire.headline }} &rarr;</a>
+                                    {% else %}
+                                    <p class="wire-verify-empty">No matching {{ wire.name }} report found for this query.</p>
+                                    {% endif %}
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% endif %}
+
                         {% if learn_status %}
                         <div class="learning-bar">
                             <div class="learning-info">
@@ -470,7 +498,7 @@
                 <div class="panel about-stat">
                     <span class="metric-label">NLP &amp; ML Engine</span>
                     <div class="hero-stat-num">TF-IDF + LR</div>
-                    <p>5,000-feature TF-IDF Vectorizer with Logistic Regression (<code>C=100.0</code>)</p>
+                    <p>Unlimited-vocabulary TF-IDF Vectorizer with Logistic Regression (<code>C=100.0</code>)</p>
                 </div>
                 <div class="panel about-stat">
                     <span class="metric-label">Live News Feeds</span>
@@ -1028,6 +1056,10 @@
 
             // 4. Recently Checked History (localStorage)
             var HISTORY_KEY = 'verinews-history';
+            if (localStorage.getItem('verinews-reset-v2') !== '1') {
+                localStorage.removeItem(HISTORY_KEY);
+                localStorage.setItem('verinews-reset-v2', '1');
+            }
             var historyBox = document.getElementById('recent-history-box');
             var historyList = document.getElementById('recent-history-list');
             var clearHistoryBtn = document.getElementById('clear-history-btn');

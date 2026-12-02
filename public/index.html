@@ -3,37 +3,1175 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>VeriNews24 — Connecting to Live Server</title>
-    <style>
-        body {
-            margin: 0;
-            min-height: 100vh;
-            display: grid;
-            place-items: center;
-            background: #070a11;
-            color: #eef2f7;
-            font-family: system-ui, -apple-system, sans-serif;
-            text-align: center;
-            padding: 24px;
-        }
-        .box {
-            max-width: 520px;
-            background: #101622;
-            border: 1px solid rgba(203, 213, 225, 0.16);
-            border-top: 4px solid #ef4444;
-            border-radius: 14px;
-            padding: 28px;
-        }
-        h1 { margin: 0 0 10px; font-size: 26px; }
-        h1 span { color: #f87171; }
-        p { color: #cbd5e1; line-height: 1.55; margin: 0; }
-        code { background: #1e293b; padding: 2px 6px; border-radius: 4px; }
-    </style>
+    <meta name="theme-color" content="#0b1120">
+    <title>VeriNews24 — Live News &amp; Fact-Check Desk</title>
+    <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+    <script>
+        (function () {
+            var saved = localStorage.getItem('verinews-theme') || 'system';
+            var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            var resolved = saved === 'system' ? (prefersDark ? 'dark' : 'light') : saved;
+            document.documentElement.setAttribute('data-theme', resolved);
+            document.documentElement.setAttribute('data-theme-mode', saved);
+        })();
+    </script>
+    <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-    <div class="box">
-        <h1>VeriNews<span>24</span></h1>
-        <p>Netlify proxy is ready. Ensure your free Render Flask backend is live and its URL matches <code>netlify.toml</code>.</p>
-    </div>
+    <div id="scroll-progress" aria-hidden="true"></div>
+    <canvas id="platen-bg" aria-hidden="true"></canvas>
+
+    <!-- Top Newsroom Masthead -->
+    <header class="masthead">
+        <div class="masthead-inner">
+            <div class="brand-row">
+                <div class="live-badge">
+                    <span class="live-dot"></span>
+                    LIVE FACT-CHECK DESK
+                </div>
+                <div class="brand-controls">
+                    <span class="edition-tag">REAL-TIME NEWS &amp; VERIFICATION</span>
+                    <div class="theme-switcher" role="group" aria-label="Theme mode">
+                        <button type="button" class="theme-btn" data-mode="system" title="Match OS setting">System</button>
+                        <button type="button" class="theme-btn" data-mode="light" title="Light mode">Light</button>
+                        <button type="button" class="theme-btn" data-mode="dark" title="Dark mode">Dark</button>
+                    </div>
+                    <div class="clock-widget" aria-label="Live clock and date">
+                        <svg class="analog-clock" viewBox="0 0 48 48" width="42" height="42" aria-hidden="true">
+                            <circle cx="24" cy="24" r="21" class="clock-face"/>
+                            <line x1="24" y1="5" x2="24" y2="8.5" class="clock-tick-major"/>
+                            <line x1="43" y1="24" x2="39.5" y2="24" class="clock-tick-major"/>
+                            <line x1="24" y1="43" x2="24" y2="39.5" class="clock-tick-major"/>
+                            <line x1="5" y1="24" x2="8.5" y2="24" class="clock-tick-major"/>
+                            <line id="clock-hour" x1="24" y1="24" x2="24" y2="13.5" class="clock-hand-hour"/>
+                            <line id="clock-minute" x1="24" y1="24" x2="24" y2="9.5" class="clock-hand-minute"/>
+                            <line id="clock-second" x1="24" y1="27" x2="24" y2="8" class="clock-hand-second"/>
+                            <circle cx="24" cy="24" r="2.2" class="clock-center"/>
+                        </svg>
+                        <div class="digital-readout">
+                            <div class="digital-time" id="digital-time">--:--:--</div>
+                            <div class="digital-date" id="digital-date">---, -- --- ----</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="masthead-main">
+                <div class="title-block">
+                    <a href="#home" class="brand-link">
+                        <img src="/static/logo.svg" alt="VeriNews24 logo" class="brand-logo">
+                        <h1 class="site-title">VeriNews<span>24</span></h1>
+                    </a>
+                    <p class="site-tagline">Verify any headline in seconds — see how much is true and read the real story.</p>
+                </div>
+
+                <nav class="main-nav" aria-label="Primary Navigation">
+                    <a href="#home" class="nav-link active" data-section="home">Home</a>
+                    <a href="#fact-checker" class="nav-link" data-section="fact-checker">Fact-Checker</a>
+                    <a href="#about" class="nav-link" data-section="about">About the Product</a>
+                </nav>
+            </div>
+        </div>
+
+        <!-- Breaking Live Ticker -->
+        <div id="ticker-bar" class="ticker-bar" hidden>
+            <div class="ticker-inner">
+                <span class="ticker-label">LIVE WIRE</span>
+                <div class="ticker-viewport">
+                    <div id="ticker-track" class="ticker-track"></div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="page-wrapper">
+        <!-- SECTION 1: HOME -->
+        <section id="home" class="page-section">
+            <!-- Top Project Credits -->
+            <div class="panel team-panel team-panel-top">
+                <div class="team-header team-header-top">
+                    <div>
+                        <span class="section-kicker">PROJECT CREDITS</span>
+                        <h2 class="team-title-sm">Mentor, Developer &amp; Contributors</h2>
+                    </div>
+                    <p class="team-institute">7CS E2 &bull; Manav Rachna International Institute of Research and Studies</p>
+                </div>
+                <div class="team-grid-top">
+                    <div class="team-card mentor-card tilt-card">
+                        <span class="team-role mentor-role">PROJECT MENTOR</span>
+                        <h3 class="team-name">Ms. Nidhi Sharma</h3>
+                        <span class="team-roll">Assistant Professor &bull; MRIIRS</span>
+                    </div>
+                    <div class="team-card lead-dev tilt-card">
+                        <span class="team-role">DEVELOPER</span>
+                        <h3 class="team-name">SUNDARAM PANDEY</h3>
+                        <span class="team-roll">1/23/SET/BCS/290 &bull; 7CS E2</span>
+                    </div>
+                    <div class="team-card tilt-card">
+                        <span class="team-role">CONTRIBUTOR 01</span>
+                        <h3 class="team-name">SATYAM MISHRA</h3>
+                        <span class="team-roll">1/23/SET/BCS/285 &bull; 7CS E2</span>
+                    </div>
+                    <div class="team-card tilt-card">
+                        <span class="team-role">CONTRIBUTOR 02</span>
+                        <h3 class="team-name">KARTIK SHARMA</h3>
+                        <span class="team-roll">1/23/SET/BCS/279 &bull; 7CS E2</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Hero Verification Panel -->
+            <div class="home-hero panel">
+                <div class="hero-content">
+                    <span class="section-kicker">REAL-TIME VERIFICATION DESK</span>
+                    <h2 class="hero-heading">Stop Guessing. Verify Breaking News Before You Share.</h2>
+                    <p class="hero-lead">
+                        Paste any viral forward, breaking headline, or news claim to see how much of it is true, read verified facts, and explore live coverage from trusted newsrooms.
+                    </p>
+
+                    <form id="hero-search-form" class="hero-search-form">
+                        <input id="hero-input" type="text" name="news_text" placeholder="Enter a headline, claim, or paste a news article URL (https://...)..." required>
+                        <button type="submit" class="btn-verify">CHECK NEWS &rarr;</button>
+                    </form>
+
+                    <div class="hero-links">
+                        <a href="#fact-checker" class="btn-outline">Jump to Fact-Checker</a>
+                        <a href="#about" class="btn-ghost">Explore How VeriNews24 Works &rarr;</a>
+                    </div>
+                </div>
+
+                <div class="hero-stats">
+                    <div class="hero-stat-box">
+                        <span class="metric-label">Knowledge Base</span>
+                        <div class="hero-stat-num js-dataset-count">20</div>
+                        <span class="hero-stat-sub">Continuously trained articles</span>
+                    </div>
+                    <div class="hero-stat-box">
+                        <span class="metric-label">Live Coverage</span>
+                        <div class="hero-stat-num">Live Wire</div>
+                        <span class="hero-stat-sub">Real-time RSS &amp; NewsAPI feeds</span>
+                    </div>
+                    <div class="hero-stat-box">
+                        <span class="metric-label">Output Clarity</span>
+                        <div class="hero-stat-num">0–100%</div>
+                        <span class="hero-stat-sub">Correctness score &amp; true story</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Live Top Stories Grid -->
+            <div class="panel">
+                <div class="section-bar">
+                    <div>
+                        <span class="section-kicker">LIVE NEWS DESK</span>
+                        <h2 class="section-title">Top Stories Right Now</h2>
+                    </div>
+                    <div class="category-tabs" role="tablist" aria-label="News categories">
+                        <button type="button" class="cat-tab active" data-category="top">Top</button>
+                        <button type="button" class="cat-tab" data-category="business">Business</button>
+                        <button type="button" class="cat-tab" data-category="tech">Tech</button>
+                        <button type="button" class="cat-tab" data-category="science">Science</button>
+                        <button type="button" class="cat-tab" data-category="sports">Sports</button>
+                    </div>
+                </div>
+
+                <div id="home-news-grid" class="home-news-grid">
+                    <p class="empty-wire">Loading live headlines...</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 2: FACT-CHECKER -->
+        <section id="fact-checker" class="page-section">
+            <div class="newsroom-grid">
+                <div class="desk-column">
+                    <div class="panel search-panel">
+                        <div class="panel-header">
+                            <span class="section-kicker">FACT-CHECKER DESK</span>
+                            <h2>Verify Any News Claim or Article Link</h2>
+                        </div>
+
+                        <form id="fact-checker-form" class="verify-form">
+                            <textarea id="fact-input" name="news_text" rows="4" placeholder="Paste any viral message, breaking headline, or news URL (https://...) to verify..." required></textarea>
+
+                            <div class="quick-chips">
+                                <span class="chips-label">Try sample:</span>
+                                <button type="button" class="sample-chip" data-sample="ISRO Gaganyaan mission update">ISRO Gaganyaan</button>
+                                <button type="button" class="sample-chip" data-sample="RBI announces new UPI guidelines">RBI UPI Update</button>
+                                <button type="button" class="sample-chip" data-sample="Drinking cold water after meals causes instant heart failure">Viral Health Myth</button>
+                            </div>
+
+                            <div id="recent-history-box" class="recent-history-box" hidden>
+                                <div class="history-head">
+                                    <span class="chips-label">Recently checked:</span>
+                                    <button type="button" id="clear-history-btn" class="clear-history-btn">Clear</button>
+                                </div>
+                                <div id="recent-history-list" class="recent-history-list"></div>
+                            </div>
+
+                            <div class="form-actions">
+                                <span class="input-hint">Supports headlines, paragraphs, voice input, and news URLs</span>
+                                <div class="action-buttons">
+                                    <button type="button" id="voice-btn" class="btn-voice" title="Speak your news claim">
+                                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"></path>
+                                            <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                                            <line x1="12" y1="19" x2="12" y2="22"></line>
+                                        </svg>
+                                        <span id="voice-label">Voice</span>
+                                    </button>
+                                    <button type="submit" class="btn-verify">CHECK NEWS &rarr;</button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Dynamic Verification Report -->
+                    <div id="verification-report" class="panel report-panel" hidden>
+                        <div class="panel-header">
+                            <span class="section-kicker">VERIFICATION REPORT</span>
+                            <p id="report-claim" class="checked-claim"></p>
+                            <a id="report-source-url" href="#" target="_blank" class="source-url-tag" hidden></a>
+                        </div>
+
+                        <div id="verdict-card" class="verdict-card" hidden>
+                            <div class="verdict-top">
+                                <div class="verdict-left">
+                                    <span class="metric-label">Fact-Check Verdict</span>
+                                    <div id="report-verdict-badge" class="verdict-badge"></div>
+                                </div>
+                                <div class="verdict-right">
+                                    <span class="metric-label">How Much News Is Correct</span>
+                                    <div id="report-score-value" class="score-value">0% <span>Correct</span></div>
+                                </div>
+                            </div>
+
+                            <div class="meter-track">
+                                <div id="report-meter-fill" class="meter-fill" style="width: 0%;"></div>
+                            </div>
+
+                            <div class="verified-brief">
+                                <div class="brief-header-row">
+                                    <span class="brief-pill">VERIFIED FACTS</span>
+                                    <button type="button" id="copy-result-btn" class="btn-copy">Copy Result</button>
+                                </div>
+                                <p id="report-verified-text" class="verified-text"></p>
+                                <p id="report-analysis-text" class="analysis-text" hidden></p>
+                            </div>
+                        </div>
+
+                        <div class="metrics-grid">
+                            <div class="stat-card">
+                                <span class="metric-label">Model Prediction</span>
+                                <div id="report-ml-prediction" class="stat-value"></div>
+                            </div>
+                            <div class="stat-card">
+                                <span class="metric-label">Resource Status</span>
+                                <div id="report-resource-status" class="stat-value"></div>
+                            </div>
+                        </div>
+
+                        <div id="wire-verify-section" class="wire-verify-section" hidden>
+                            <span class="metric-label">Wire Agency Cross-Check (ANI &amp; Reuters)</span>
+                            <div id="wire-verify-grid" class="wire-verify-grid"></div>
+                        </div>
+
+                        <div id="learning-bar" class="learning-bar">
+                            <div class="learning-info">
+                                <span class="metric-label">Continuous Learning</span>
+                                <span id="learning-text" class="learning-text"></span>
+                            </div>
+                            <div class="teach-form">
+                                <button type="button" id="teach-real-btn" class="btn-teach teach-real">Teach: REAL</button>
+                                <button type="button" id="teach-fake-btn" class="btn-teach teach-fake">Teach: FAKE</button>
+                            </div>
+                        </div>
+
+                        <div id="sources-section" class="sources-section" hidden>
+                            <span class="metric-label">Related Live News Coverage</span>
+                            <div id="sources-grid" class="sources-grid"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Sidebar: Top Stories Wire -->
+                <aside class="wire-column">
+                    <div class="panel wire-panel">
+                        <div class="wire-header">
+                            <div class="wire-title-row">
+                                <span class="live-dot"></span>
+                                <h2>Top Stories</h2>
+                            </div>
+                            <span class="wire-live-tag">LIVE</span>
+                        </div>
+                        <div id="sidebar-wire-list" class="wire-list">
+                            <p class="empty-wire">Loading live wire...</p>
+                        </div>
+                    </div>
+                </aside>
+            </div>
+        </section>
+
+        <!-- SECTION 3: ABOUT THE PRODUCT -->
+        <section id="about" class="page-section">
+            <div class="panel about-hero">
+                <span class="section-kicker">PRODUCT DOCUMENTATION &amp; ARCHITECTURE</span>
+                <h2 class="about-heading">About VeriNews24</h2>
+                <p class="about-lead">
+                    <strong>VeriNews24</strong> is an NLP-powered Fake News Detection and Live Fact-Checking Platform designed to evaluate news headlines and viral claims in seconds. It combines a self-learning Machine Learning classifier (TF-IDF + Logistic Regression) with real-time news retrieval, ANI &amp; Reuters wire verification, and AI fact-checking.
+                </p>
+                <div class="hero-links">
+                    <a href="#fact-checker" class="btn-verify">Launch Fact-Checker &rarr;</a>
+                    <a href="#home" class="btn-outline">Back to Top</a>
+                </div>
+            </div>
+
+            <div class="about-stats-grid">
+                <div class="panel about-stat">
+                    <span class="metric-label">Trained Dataset</span>
+                    <div class="hero-stat-num js-dataset-count">20</div>
+                    <p>Continuously growing dataset stored persistently</p>
+                </div>
+                <div class="panel about-stat">
+                    <span class="metric-label">NLP &amp; ML Engine</span>
+                    <div class="hero-stat-num">TF-IDF + LR</div>
+                    <p>Unlimited-vocabulary TF-IDF Vectorizer with Logistic Regression</p>
+                </div>
+                <div class="panel about-stat">
+                    <span class="metric-label">Wire Verification</span>
+                    <div class="hero-stat-num">ANI &amp; Reuters</div>
+                    <p>Dedicated wire agency match scoring alongside Google News RSS &amp; NewsAPI</p>
+                </div>
+                <div class="panel about-stat">
+                    <span class="metric-label">Learning Mode</span>
+                    <div class="hero-stat-num">Unlimited</div>
+                    <p>Auto-learns from verified checks &amp; manual Teach corrections</p>
+                </div>
+            </div>
+
+            <div class="panel">
+                <span class="section-kicker">END-TO-END WORKFLOW</span>
+                <h2 class="section-title">How VeriNews24 Works</h2>
+                <div class="pipeline-grid">
+                    <div class="pipeline-step">
+                        <span class="step-num">01</span>
+                        <h3>User Submits Claim</h3>
+                        <p>Enter any news headline, viral forward, voice transcript, or article URL in the Fact-Checker desk.</p>
+                    </div>
+                    <div class="pipeline-step">
+                        <span class="step-num">02</span>
+                        <h3>TF-IDF + ML Classification</h3>
+                        <p>Text is vectorized with TF-IDF and classified by Logistic Regression into <strong>REAL NEWS</strong> or <strong>FAKE NEWS</strong> with a percentage score.</p>
+                    </div>
+                    <div class="pipeline-step">
+                        <span class="step-num">03</span>
+                        <h3>Live News &amp; Wire Check</h3>
+                        <p>Searches NewsAPI, Google News RSS, <strong>ANI News</strong>, and <strong>Reuters</strong> in parallel to compute coverage and wire match scores.</p>
+                    </div>
+                    <div class="pipeline-step">
+                        <span class="step-num">04</span>
+                        <h3>AI Verification &amp; % Correctness</h3>
+                        <p>Live articles and factual knowledge are compared to produce a <strong>0–100% correctness score</strong> and a summary of the <strong>Verified Facts</strong>.</p>
+                    </div>
+                    <div class="pipeline-step">
+                        <span class="step-num">05</span>
+                        <h3>Continuous Self-Learning</h3>
+                        <p>Verified claims, true fact summaries, live headlines, ANI/Reuters matches, and user <strong>Teach</strong> feedback grow the knowledge base without limit.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="about-two-col">
+                <div class="panel">
+                    <span class="section-kicker">CORE CAPABILITIES</span>
+                    <h2 class="section-title">Major Features</h2>
+                    <ul class="feature-list">
+                        <li><strong>Percentage Accuracy Score:</strong> Shows exactly how much of a news claim is accurate (0%–100%) instead of just a binary label.</li>
+                        <li><strong>ANI News &amp; Reuters Cross-Check:</strong> Displays dedicated match scores and direct article links from major wire agencies.</li>
+                        <li><strong>Verified Facts Brief:</strong> States the actual true news clearly when a claim is false or misleading.</li>
+                        <li><strong>Unlimited Self-Learning Pipeline:</strong> Continuously grows its vocabulary from verified searches and manual <em>Teach: REAL / Teach: FAKE</em> buttons.</li>
+                        <li><strong>System, Light &amp; Dark Modes:</strong> Instant theme switcher with persistent preference and live analog + digital clock.</li>
+                    </ul>
+                </div>
+
+                <div class="panel">
+                    <span class="section-kicker">ARCHITECTURE</span>
+                    <h2 class="section-title">Technology Stack</h2>
+                    <div class="stack-list">
+                        <div class="stack-row">
+                            <span class="stack-key">Hosting &amp; Serverless API</span>
+                            <span class="stack-val">Netlify Static Hosting + Netlify Functions (Node.js ESM)</span>
+                        </div>
+                        <div class="stack-row">
+                            <span class="stack-key">NLP &amp; Machine Learning</span>
+                            <span class="stack-val">TF-IDF Vectorizer + Logistic Regression Classifier</span>
+                        </div>
+                        <div class="stack-row">
+                            <span class="stack-key">Live News &amp; Wire Agencies</span>
+                            <span class="stack-val">NewsAPI, Google News RSS, ANI News, Reuters</span>
+                        </div>
+                        <div class="stack-row">
+                            <span class="stack-key">AI Fact Verification</span>
+                            <span class="stack-val">OpenRouter Free Tier with Live-News Fallback</span>
+                        </div>
+                        <div class="stack-row">
+                            <span class="stack-key">Persistence</span>
+                            <span class="stack-val">Netlify Blobs (<code>verinews-data</code>) + <code>localStorage</code></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel academic-panel">
+                <span class="section-kicker">ACADEMIC SCOPE &amp; LIMITATIONS</span>
+                <h2 class="section-title">Important Transparency Note</h2>
+                <p class="about-note">
+                    The Machine Learning classifier predicts whether a submitted text resembles fake or real news patterns in its training dataset, while the live verification step cross-checks available news articles, wire reports, and AI knowledge. No automated tool guarantees absolute truth for every breaking claim—always confirm critical medical, legal, financial, or government news with primary official sources.
+                </p>
+            </div>
+
+            <!-- Bottom Project Credits -->
+            <footer>
+                <div class="panel team-panel">
+                    <div class="team-header">
+                        <div>
+                            <span class="section-kicker">PROJECT CREDITS</span>
+                            <h2 class="section-title">Mentor, Developer &amp; Contributors</h2>
+                        </div>
+                        <p class="team-institute">7CS E2 &bull; Manav Rachna International Institute of Research and Studies</p>
+                    </div>
+                    <div class="team-card mentor-card tilt-card">
+                        <span class="team-role mentor-role">PROJECT MENTOR</span>
+                        <h3 class="team-name">Ms. Nidhi Sharma</h3>
+                        <span class="team-roll">Assistant Professor &bull; Manav Rachna International Institute of Research and Studies</span>
+                    </div>
+                    <div class="team-grid">
+                        <div class="team-card lead-dev tilt-card">
+                            <span class="team-role">DEVELOPER</span>
+                            <h3 class="team-name">SUNDARAM PANDEY</h3>
+                            <span class="team-roll">1/23/SET/BCS/290 &bull; 7CS E2</span>
+                            <span class="team-org">Manav Rachna International Institute of Research and Studies</span>
+                        </div>
+                        <div class="team-card tilt-card">
+                            <span class="team-role">CONTRIBUTOR 01</span>
+                            <h3 class="team-name">SATYAM MISHRA</h3>
+                            <span class="team-roll">1/23/SET/BCS/285 &bull; 7CS E2</span>
+                            <span class="team-org">Manav Rachna International Institute of Research and Studies</span>
+                        </div>
+                        <div class="team-card tilt-card">
+                            <span class="team-role">CONTRIBUTOR 02</span>
+                            <h3 class="team-name">KARTIK SHARMA</h3>
+                            <span class="team-roll">1/23/SET/BCS/279 &bull; 7CS E2</span>
+                            <span class="team-org">Manav Rachna International Institute of Research and Studies</span>
+                        </div>
+                    </div>
+                </div>
+            </footer>
+        </section>
+    </main>
+
+    <script>
+        (function () {
+            // Theme Switcher
+            var media = window.matchMedia('(prefers-color-scheme: dark)');
+            var buttons = document.querySelectorAll('.theme-btn');
+            function applyTheme(mode) {
+                var resolved = mode === 'system' ? (media.matches ? 'dark' : 'light') : mode;
+                document.documentElement.setAttribute('data-theme', resolved);
+                document.documentElement.setAttribute('data-theme-mode', mode);
+                localStorage.setItem('verinews-theme', mode);
+                buttons.forEach(function (btn) {
+                    var active = btn.getAttribute('data-mode') === mode;
+                    btn.classList.toggle('active', active);
+                    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+                });
+            }
+            buttons.forEach(function (btn) {
+                btn.addEventListener('click', function () { applyTheme(btn.getAttribute('data-mode')); });
+            });
+            if (media.addEventListener) {
+                media.addEventListener('change', function () {
+                    if ((localStorage.getItem('verinews-theme') || 'system') === 'system') applyTheme('system');
+                });
+            }
+            applyTheme(localStorage.getItem('verinews-theme') || 'system');
+
+            // Top-Right Analog & Digital Clock
+            var lastSec = null;
+            var secTicks = 0;
+            function updateClock() {
+                var now = new Date();
+                var sec = now.getSeconds();
+                var min = now.getMinutes();
+                var hr = now.getHours();
+                secTicks = lastSec === null ? sec : secTicks + ((sec - lastSec + 60) % 60);
+                lastSec = sec;
+
+                var hourEl = document.getElementById('clock-hour');
+                var minEl = document.getElementById('clock-minute');
+                var secEl = document.getElementById('clock-second');
+                var timeEl = document.getElementById('digital-time');
+                var dateEl = document.getElementById('digital-date');
+
+                if (hourEl) hourEl.setAttribute('transform', 'rotate(' + (((hr % 12) * 30) + min * 0.5) + ' 24 24)');
+                if (minEl) minEl.setAttribute('transform', 'rotate(' + (min * 6 + sec * 0.1) + ' 24 24)');
+                if (secEl) secEl.setAttribute('transform', 'rotate(' + (secTicks * 6) + ' 24 24)');
+                if (timeEl) {
+                    timeEl.textContent = now.toLocaleTimeString('en-IN', {
+                        hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true
+                    }).toUpperCase();
+                }
+                if (dateEl) {
+                    dateEl.textContent = now.toLocaleDateString('en-IN', {
+                        weekday: 'short', day: '2-digit', month: 'short', year: 'numeric'
+                    });
+                }
+            }
+            updateClock();
+            setInterval(updateClock, 1000);
+
+            // Scroll Reveal & Navigation
+            var revealTargets = document.querySelectorAll('.panel, .hero-stat-box, .pipeline-step, .team-card');
+            revealTargets.forEach(function (el, idx) {
+                el.classList.add('reveal');
+                el.style.setProperty('--delay', Math.min((idx % 6) * 55, 275) + 'ms');
+            });
+            if ('IntersectionObserver' in window) {
+                var observer = new IntersectionObserver(function (entries) {
+                    entries.forEach(function (entry) {
+                        if (entry.isIntersecting) {
+                            entry.target.classList.add('is-visible');
+                            observer.unobserve(entry.target);
+                        }
+                    });
+                }, { threshold: 0.08 });
+                revealTargets.forEach(function (el) { observer.observe(el); });
+            } else {
+                revealTargets.forEach(function (el) { el.classList.add('is-visible'); });
+            }
+
+            var navLinks = document.querySelectorAll('.nav-link[data-section]');
+            var sections = ['home', 'fact-checker', 'about'].map(function (id) {
+                return document.getElementById(id);
+            }).filter(Boolean);
+            function setActiveNav(id) {
+                navLinks.forEach(function (link) {
+                    link.classList.toggle('active', link.getAttribute('data-section') === id);
+                });
+            }
+            navLinks.forEach(function (link) {
+                link.addEventListener('click', function () { setActiveNav(link.getAttribute('data-section')); });
+            });
+            var scrollBar = document.getElementById('scroll-progress');
+            window.addEventListener('scroll', function () {
+                var scrollPos = window.scrollY + 180;
+                var current = 'home';
+                sections.forEach(function (sec) {
+                    if (sec.offsetTop <= scrollPos) current = sec.id;
+                });
+                setActiveNav(current);
+                if (scrollBar) {
+                    var docH = document.documentElement.scrollHeight - window.innerHeight;
+                    scrollBar.style.width = (docH > 0 ? Math.min(100, Math.max(0, (window.scrollY / docH) * 100)) : 0) + '%';
+                }
+            }, { passive: true });
+
+            // 3D Tilt & Platen Canvas (Desktop)
+            var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            var hasHover = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+            function attachTilt(el) {
+                if (reduceMotion || !hasHover || el.dataset.tiltBound) return;
+                el.dataset.tiltBound = '1';
+                el.classList.add('tilt-card');
+                el.addEventListener('mousemove', function (e) {
+                    var rect = el.getBoundingClientRect();
+                    var x = e.clientX - rect.left;
+                    var y = e.clientY - rect.top;
+                    el.style.setProperty('--mx', x + 'px');
+                    el.style.setProperty('--my', y + 'px');
+                    el.style.transform = 'perspective(700px) rotateX(' + (((y / rect.height) - 0.5) * -7).toFixed(2) + 'deg) rotateY(' + (((x / rect.width) - 0.5) * 7).toFixed(2) + 'deg) translateY(-4px)';
+                });
+                el.addEventListener('mouseleave', function () { el.style.transform = ''; });
+            }
+            document.querySelectorAll('.hero-stat-box, .pipeline-step, .about-stat, .stat-card, .team-card').forEach(attachTilt);
+
+            if (!reduceMotion) {
+                var canvas = document.getElementById('platen-bg');
+                if (canvas && canvas.getContext) {
+                    var ctx = canvas.getContext('2d');
+                    var w = 0, h = 0, mouse = { x: -9999, y: -9999 }, nodes = [];
+                    var COUNT = window.innerWidth < 640 ? 16 : 34;
+                    function resizeCanvas() { w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight; }
+                    resizeCanvas();
+                    window.addEventListener('resize', resizeCanvas);
+                    window.addEventListener('mousemove', function (e) { mouse.x = e.clientX; mouse.y = e.clientY; }, { passive: true });
+                    for (var i = 0; i < COUNT; i++) {
+                        nodes.push({ x: Math.random() * window.innerWidth, y: Math.random() * window.innerHeight, vx: (Math.random() - 0.5) * 0.55, vy: (Math.random() - 0.5) * 0.55, r: 1.4 + Math.random() * 1.8, accent: i % 5 === 0 });
+                    }
+                    (function drawBg() {
+                        var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+                        ctx.clearRect(0, 0, w, h);
+                        for (var i = 0; i < nodes.length; i++) {
+                            var n = nodes[i];
+                            n.x += n.vx; n.y += n.vy;
+                            if (n.x < 0 || n.x > w) n.vx *= -1;
+                            if (n.y < 0 || n.y > h) n.vy *= -1;
+                            var dxM = mouse.x - n.x, dyM = mouse.y - n.y, distM = Math.sqrt(dxM * dxM + dyM * dyM);
+                            if (distM < 150 && distM > 1) { n.x -= (dxM / distM) * 0.4; n.y -= (dyM / distM) * 0.4; }
+                            ctx.beginPath();
+                            ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+                            ctx.fillStyle = n.accent ? (isDark ? 'rgba(239,68,68,0.55)' : 'rgba(220,38,38,0.35)') : (isDark ? 'rgba(203,213,225,0.38)' : 'rgba(51,65,85,0.22)');
+                            ctx.fill();
+                            for (var j = i + 1; j < nodes.length; j++) {
+                                var m = nodes[j], dx = n.x - m.x, dy = n.y - m.y, d = Math.sqrt(dx * dx + dy * dy);
+                                if (d < 135) {
+                                    var alpha = (1 - d / 135) * (isDark ? 0.16 : 0.1);
+                                    ctx.beginPath(); ctx.moveTo(n.x, n.y); ctx.lineTo(m.x, m.y);
+                                    ctx.strokeStyle = isDark ? 'rgba(148,163,184,' + alpha.toFixed(3) + ')' : 'rgba(30,58,138,' + alpha.toFixed(3) + ')';
+                                    ctx.lineWidth = 1; ctx.stroke();
+                                }
+                            }
+                        }
+                        requestAnimationFrame(drawBg);
+                    })();
+                }
+            }
+
+            // Helpers for Rendering Live News, Ticker, and Wire Sidebar
+            function renderHomeGrid(articles) {
+                var grid = document.getElementById('home-news-grid');
+                if (!grid) return;
+                grid.textContent = '';
+                if (!articles || !articles.length) {
+                    var p = document.createElement('p');
+                    p.className = 'empty-wire';
+                    p.textContent = 'No stories available right now.';
+                    grid.appendChild(p);
+                    return;
+                }
+                articles.forEach(function (item, idx) {
+                    var card = document.createElement('article');
+                    card.className = 'home-news-card';
+                    var top = document.createElement('div');
+                    top.className = 'home-news-top';
+                    var rank = document.createElement('span');
+                    rank.className = 'wire-rank';
+                    rank.textContent = String(idx + 1).padStart(2, '0');
+                    var pill = document.createElement('span');
+                    pill.className = 'source-pill';
+                    pill.textContent = item.source || 'News';
+                    top.appendChild(rank); top.appendChild(pill);
+
+                    var h3 = document.createElement('h3');
+                    h3.className = 'home-news-title';
+                    h3.textContent = item.title || '';
+
+                    var foot = document.createElement('div');
+                    foot.className = 'home-news-footer';
+                    var dt = document.createElement('span');
+                    dt.className = 'source-date';
+                    dt.textContent = item.publishedAt || '';
+                    var link = document.createElement('a');
+                    link.className = 'source-link';
+                    link.href = item.url || '#';
+                    link.target = '_blank';
+                    link.textContent = 'Read Full Story \u2192';
+                    foot.appendChild(dt); foot.appendChild(link);
+
+                    card.appendChild(top); card.appendChild(h3); card.appendChild(foot);
+                    attachTilt(card);
+                    grid.appendChild(card);
+                });
+            }
+
+            function renderTickerAndSidebar(articles) {
+                var tickerBar = document.getElementById('ticker-bar');
+                var tickerTrack = document.getElementById('ticker-track');
+                var wireList = document.getElementById('sidebar-wire-list');
+
+                if (tickerBar && tickerTrack && articles.length) {
+                    tickerTrack.textContent = '';
+                    [articles, articles].forEach(function (batch) {
+                        batch.forEach(function (item) {
+                            var a = document.createElement('a');
+                            a.className = 'ticker-item';
+                            a.href = item.url || '#';
+                            a.target = '_blank';
+                            var strong = document.createElement('strong');
+                            strong.textContent = (item.source || 'News') + ': ';
+                            a.appendChild(strong);
+                            a.appendChild(document.createTextNode(item.title || ''));
+                            var sep = document.createElement('span');
+                            sep.className = 'ticker-sep';
+                            sep.textContent = '\u2666';
+                            tickerTrack.appendChild(a);
+                            tickerTrack.appendChild(sep);
+                        });
+                    });
+                    tickerBar.hidden = false;
+                }
+
+                if (wireList) {
+                    wireList.textContent = '';
+                    if (!articles.length) {
+                        var p = document.createElement('p');
+                        p.className = 'empty-wire';
+                        p.textContent = 'Live wire is temporarily unavailable.';
+                        wireList.appendChild(p);
+                        return;
+                    }
+                    articles.forEach(function (news, idx) {
+                        var row = document.createElement('article');
+                        row.className = 'wire-item';
+                        var rk = document.createElement('div');
+                        rk.className = 'wire-rank';
+                        rk.textContent = String(idx + 1).padStart(2, '0');
+                        var body = document.createElement('div');
+                        body.className = 'wire-body';
+                        var meta = document.createElement('div');
+                        meta.className = 'wire-meta';
+                        var src = document.createElement('span');
+                        src.className = 'wire-source';
+                        src.textContent = news.source || '';
+                        meta.appendChild(src);
+                        if (news.publishedAt) {
+                            var dt = document.createElement('span');
+                            dt.className = 'wire-date';
+                            dt.textContent = news.publishedAt;
+                            meta.appendChild(dt);
+                        }
+                        var a = document.createElement('a');
+                        a.className = 'wire-headline-link';
+                        a.href = news.url || '#';
+                        a.target = '_blank';
+                        var h3 = document.createElement('h3');
+                        h3.className = 'wire-headline';
+                        h3.textContent = news.title || '';
+                        a.appendChild(h3);
+                        body.appendChild(meta); body.appendChild(a);
+                        row.appendChild(rk); row.appendChild(body);
+                        wireList.appendChild(row);
+                    });
+                }
+            }
+
+            function updateDatasetCounts(count) {
+                if (count === undefined || count === null) return;
+                document.querySelectorAll('.js-dataset-count').forEach(function (el) {
+                    el.textContent = String(count);
+                });
+            }
+
+            // Initial Data Fetch
+            fetch('/api/news?category=top')
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    var arts = data.articles || [];
+                    renderHomeGrid(arts);
+                    renderTickerAndSidebar(arts);
+                })
+                .catch(function () {});
+
+            fetch('/api/verify')
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    if (data.dataset_count) updateDatasetCounts(data.dataset_count);
+                })
+                .catch(function () {});
+
+            // Category Tabs
+            document.querySelectorAll('.cat-tab').forEach(function (tab) {
+                tab.addEventListener('click', function () {
+                    var cat = tab.getAttribute('data-category');
+                    document.querySelectorAll('.cat-tab').forEach(function (t) {
+                        t.classList.toggle('active', t === tab);
+                    });
+                    var grid = document.getElementById('home-news-grid');
+                    if (grid) grid.style.opacity = '0.55';
+                    fetch('/api/news?category=' + encodeURIComponent(cat))
+                        .then(function (r) { return r.json(); })
+                        .then(function (data) { renderHomeGrid(data.articles || []); })
+                        .catch(function () {})
+                        .finally(function () { if (grid) grid.style.opacity = '1'; });
+                });
+            });
+
+            // History (localStorage)
+            var HISTORY_KEY = 'verinews-history';
+            if (localStorage.getItem('verinews-reset-v2') !== '1') {
+                localStorage.removeItem(HISTORY_KEY);
+                localStorage.setItem('verinews-reset-v2', '1');
+            }
+            var historyBox = document.getElementById('recent-history-box');
+            var historyList = document.getElementById('recent-history-list');
+            var clearHistoryBtn = document.getElementById('clear-history-btn');
+            var factInput = document.getElementById('fact-input');
+            var heroInput = document.getElementById('hero-input');
+
+            function loadHistory() {
+                try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); }
+                catch (e) { return []; }
+            }
+
+            function renderHistory() {
+                if (!historyBox || !historyList) return;
+                var items = loadHistory();
+                historyList.textContent = '';
+                if (!items.length) { historyBox.hidden = true; return; }
+                historyBox.hidden = false;
+                items.forEach(function (entry) {
+                    var btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'history-pill';
+                    var badge = document.createElement('span');
+                    var v = (entry.verdict || '').toUpperCase();
+                    badge.className = 'history-badge ' + (v === 'REAL' ? 'h-real' : (v === 'PARTIALLY TRUE' ? 'h-partial' : 'h-fake'));
+                    badge.textContent = (entry.pct !== '' ? entry.pct + '% ' : '') + (v || 'CHECKED');
+                    var txt = document.createElement('span');
+                    txt.className = 'history-claim';
+                    txt.textContent = entry.claim.length > 42 ? entry.claim.slice(0, 42) + '...' : entry.claim;
+                    btn.appendChild(badge); btn.appendChild(txt);
+                    btn.addEventListener('click', function () {
+                        if (factInput) factInput.value = entry.claim;
+                        runVerification(entry.claim, '');
+                    });
+                    historyList.appendChild(btn);
+                });
+            }
+
+            if (clearHistoryBtn) {
+                clearHistoryBtn.addEventListener('click', function () {
+                    localStorage.removeItem(HISTORY_KEY);
+                    renderHistory();
+                });
+            }
+            renderHistory();
+
+            // Render Verification Report
+            var lastCheckedClaim = '';
+            function animateScore(el, target) {
+                var t0 = performance.now();
+                function step(now) {
+                    var p = Math.min((now - t0) / 650, 1);
+                    var val = Math.round(target * (1 - Math.pow(1 - p, 3)));
+                    el.textContent = '';
+                    el.appendChild(document.createTextNode(val + '% '));
+                    var sp = document.createElement('span');
+                    sp.textContent = 'Correct';
+                    el.appendChild(sp);
+                    if (p < 1) requestAnimationFrame(step);
+                }
+                requestAnimationFrame(step);
+            }
+
+            function renderVerificationReport(data) {
+                var report = document.getElementById('verification-report');
+                if (!report) return;
+                lastCheckedClaim = data.user_input || '';
+                if (factInput && lastCheckedClaim) factInput.value = lastCheckedClaim;
+
+                document.getElementById('report-claim').textContent = '"' + lastCheckedClaim + '"';
+                var urlEl = document.getElementById('report-source-url');
+                if (data.source_url) {
+                    urlEl.href = data.source_url;
+                    urlEl.textContent = 'Checked from URL: ' + data.source_url + ' \u2192';
+                    urlEl.hidden = false;
+                } else {
+                    urlEl.hidden = true;
+                }
+
+                var ai = data.ai_result || {};
+                var verdictCard = document.getElementById('verdict-card');
+                if (ai.status === 'success') {
+                    var v = (ai.verdict || 'UNVERIFIED').toUpperCase();
+                    var badge = document.getElementById('report-verdict-badge');
+                    badge.textContent = v;
+                    badge.className = 'verdict-badge ' + (v === 'REAL' ? 'badge-real' : (v === 'PARTIALLY TRUE' ? 'badge-partial' : 'badge-fake'));
+
+                    var pct = Number(ai.correctness_percentage || 0);
+                    animateScore(document.getElementById('report-score-value'), pct);
+
+                    var meter = document.getElementById('report-meter-fill');
+                    meter.className = 'meter-fill ' + (pct >= 70 ? 'fill-high' : (pct >= 40 ? 'fill-mid' : 'fill-low'));
+                    meter.style.width = pct + '%';
+
+                    document.getElementById('report-verified-text').textContent = ai.correct_news || '';
+                    var analysisEl = document.getElementById('report-analysis-text');
+                    if (ai.explanation) {
+                        analysisEl.textContent = '';
+                        var strong = document.createElement('strong');
+                        strong.textContent = 'Analysis: ';
+                        analysisEl.appendChild(strong);
+                        analysisEl.appendChild(document.createTextNode(ai.explanation));
+                        analysisEl.hidden = false;
+                    } else {
+                        analysisEl.hidden = true;
+                    }
+
+                    var copyBtn = document.getElementById('copy-result-btn');
+                    copyBtn.dataset.claim = lastCheckedClaim;
+                    copyBtn.dataset.verdict = v;
+                    copyBtn.dataset.pct = String(pct);
+                    copyBtn.dataset.facts = ai.correct_news || '';
+                    verdictCard.hidden = false;
+
+                    var currentHist = loadHistory().filter(function (x) {
+                        return x.claim.toLowerCase() !== lastCheckedClaim.toLowerCase();
+                    });
+                    currentHist.unshift({ claim: lastCheckedClaim, verdict: v, pct: String(pct) });
+                    localStorage.setItem(HISTORY_KEY, JSON.stringify(currentHist.slice(0, 5)));
+                    renderHistory();
+                } else {
+                    verdictCard.hidden = true;
+                }
+
+                var mlEl = document.getElementById('report-ml-prediction');
+                mlEl.textContent = (data.prediction || 'N/A') + (data.confidence !== null ? ' (' + data.confidence + '%)' : '');
+                mlEl.className = 'stat-value ' + (data.prediction === 'REAL NEWS' ? 'text-real' : 'text-fake');
+
+                var resEl = document.getElementById('report-resource-status');
+                resEl.textContent = data.resource_status || '';
+                resEl.className = 'stat-value ' + (data.resource_status === 'Resource Available' ? 'text-info' : 'text-muted');
+
+                var wireSec = document.getElementById('wire-verify-section');
+                var wireGrid = document.getElementById('wire-verify-grid');
+                wireGrid.textContent = '';
+                var wires = data.wire_checks || [];
+                if (wires.length) {
+                    wires.forEach(function (wire) {
+                        var card = document.createElement('div');
+                        card.className = 'wire-verify-card';
+
+                        var top = document.createElement('div');
+                        top.className = 'wire-verify-top';
+                        var left = document.createElement('div');
+                        var nm = document.createElement('strong');
+                        nm.className = 'wire-verify-name';
+                        nm.textContent = wire.name;
+                        var dom = document.createElement('span');
+                        dom.className = 'wire-verify-domain';
+                        dom.textContent = wire.domain;
+                        left.appendChild(nm); left.appendChild(dom);
+
+                        var pill = document.createElement('span');
+                        pill.className = 'wire-score-pill wire-badge-' + wire.badge;
+                        pill.textContent = wire.score + '%';
+                        top.appendChild(left); top.appendChild(pill);
+
+                        var track = document.createElement('div');
+                        track.className = 'wire-meter-track';
+                        var fill = document.createElement('div');
+                        fill.className = 'wire-meter-fill wire-fill-' + wire.badge;
+                        fill.style.width = wire.score + '%';
+                        track.appendChild(fill);
+
+                        var st = document.createElement('div');
+                        st.className = 'wire-verify-status';
+                        st.textContent = wire.status;
+
+                        card.appendChild(top); card.appendChild(track); card.appendChild(st);
+                        if (wire.headline) {
+                            var a = document.createElement('a');
+                            a.className = 'wire-verify-headline';
+                            a.href = wire.url || '#';
+                            a.target = '_blank';
+                            a.textContent = wire.headline + ' \u2192';
+                            card.appendChild(a);
+                        } else {
+                            var ep = document.createElement('p');
+                            ep.className = 'wire-verify-empty';
+                            ep.textContent = 'No matching ' + wire.name + ' report found for this query.';
+                            card.appendChild(ep);
+                        }
+                        wireGrid.appendChild(card);
+                    });
+                    wireSec.hidden = false;
+                } else {
+                    wireSec.hidden = true;
+                }
+
+                var ls = data.learn_status || {};
+                var learnText = document.getElementById('learning-text');
+                if (ls.learned) {
+                    learnText.className = 'learning-text learned-yes';
+                    learnText.textContent = 'Model learned +' + ls.added + ' verified sample(s) & retrained (' + data.dataset_count + ' total articles)';
+                } else {
+                    learnText.className = 'learning-text';
+                    learnText.textContent = 'Knowledge base: ' + data.dataset_count + ' trained articles';
+                }
+                updateDatasetCounts(data.dataset_count);
+
+                var srcSec = document.getElementById('sources-section');
+                var srcGrid = document.getElementById('sources-grid');
+                srcGrid.textContent = '';
+                var sources = data.related_sources || [];
+                if (sources.length) {
+                    sources.forEach(function (art) {
+                        var a = document.createElement('a');
+                        a.className = 'source-card';
+                        a.href = art.url || '#';
+                        a.target = '_blank';
+                        var meta = document.createElement('div');
+                        meta.className = 'source-meta';
+                        var sp = document.createElement('span');
+                        sp.className = 'source-pill';
+                        sp.textContent = art.source || 'News';
+                        meta.appendChild(sp);
+                        if (art.publishedAt) {
+                            var dt = document.createElement('span');
+                            dt.className = 'source-date';
+                            dt.textContent = art.publishedAt;
+                            meta.appendChild(dt);
+                        }
+                        var h4 = document.createElement('h4');
+                        h4.className = 'source-title';
+                        h4.textContent = art.title || '';
+                        var lk = document.createElement('span');
+                        lk.className = 'source-link';
+                        lk.textContent = 'Read full report \u2192';
+                        a.appendChild(meta); a.appendChild(h4); a.appendChild(lk);
+                        attachTilt(a);
+                        srcGrid.appendChild(a);
+                    });
+                    srcSec.hidden = false;
+                } else {
+                    srcSec.hidden = true;
+                }
+
+                report.hidden = false;
+                report.classList.add('is-visible');
+                report.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+
+            async function runVerification(newsText, teachLabel) {
+                var text = (newsText || '').trim();
+                if (!text) return;
+                var btns = document.querySelectorAll('.btn-verify');
+                btns.forEach(function (b) {
+                    if (b.tagName === 'BUTTON') {
+                        b.classList.add('is-loading');
+                        b.textContent = 'VERIFYING...';
+                        b.disabled = true;
+                    }
+                });
+                try {
+                    var resp = await fetch('/api/verify', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ news_text: text, teach_label: teachLabel || '' })
+                    });
+                    if (resp.ok) {
+                        var data = await resp.json();
+                        renderVerificationReport(data);
+                    }
+                } finally {
+                    btns.forEach(function (b) {
+                        if (b.tagName === 'BUTTON') {
+                            b.classList.remove('is-loading');
+                            b.textContent = 'CHECK NEWS \u2192';
+                            b.disabled = false;
+                        }
+                    });
+                }
+            }
+
+            var heroForm = document.getElementById('hero-search-form');
+            if (heroForm) {
+                heroForm.addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    runVerification(heroInput ? heroInput.value : '', '');
+                });
+            }
+
+            var checkerForm = document.getElementById('fact-checker-form');
+            if (checkerForm) {
+                checkerForm.addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    runVerification(factInput ? factInput.value : '', '');
+                });
+            }
+
+            document.getElementById('teach-real-btn').addEventListener('click', function () {
+                runVerification(lastCheckedClaim || (factInput ? factInput.value : ''), '1');
+            });
+            document.getElementById('teach-fake-btn').addEventListener('click', function () {
+                runVerification(lastCheckedClaim || (factInput ? factInput.value : ''), '0');
+            });
+
+            document.querySelectorAll('.sample-chip').forEach(function (chip) {
+                chip.addEventListener('click', function () {
+                    if (factInput) { factInput.value = chip.getAttribute('data-sample'); factInput.focus(); }
+                });
+            });
+
+            var copyBtn = document.getElementById('copy-result-btn');
+            if (copyBtn) {
+                copyBtn.addEventListener('click', function () {
+                    var summary =
+                        'VeriNews24 Fact-Check\n' +
+                        'Claim: ' + (copyBtn.dataset.claim || '') + '\n' +
+                        'Verdict: ' + (copyBtn.dataset.verdict || '') +
+                        ' (' + (copyBtn.dataset.pct || '0') + '% Correct)\n' +
+                        'Verified Facts: ' + (copyBtn.dataset.facts || '');
+                    function markCopied() {
+                        copyBtn.textContent = 'Copied \u2713';
+                        copyBtn.classList.add('copied');
+                        setTimeout(function () {
+                            copyBtn.textContent = 'Copy Result';
+                            copyBtn.classList.remove('copied');
+                        }, 2000);
+                    }
+                    if (navigator.clipboard && navigator.clipboard.writeText) {
+                        navigator.clipboard.writeText(summary).then(markCopied).catch(markCopied);
+                    } else {
+                        var ta = document.createElement('textarea');
+                        ta.value = summary; document.body.appendChild(ta); ta.select();
+                        document.execCommand('copy'); document.body.removeChild(ta); markCopied();
+                    }
+                });
+            }
+
+            var voiceBtn = document.getElementById('voice-btn');
+            var voiceLabel = document.getElementById('voice-label');
+            var SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (voiceBtn) {
+                if (!SpeechRec) {
+                    voiceBtn.style.display = 'none';
+                } else {
+                    var recognition = new SpeechRec();
+                    recognition.lang = 'en-IN';
+                    recognition.interimResults = false;
+                    recognition.maxAlternatives = 1;
+                    var listening = false;
+                    voiceBtn.addEventListener('click', function () {
+                        if (listening) { recognition.stop(); return; }
+                        try {
+                            listening = true;
+                            voiceBtn.classList.add('is-listening');
+                            if (voiceLabel) voiceLabel.textContent = 'Listening...';
+                            recognition.start();
+                        } catch (err) {
+                            listening = false;
+                            voiceBtn.classList.remove('is-listening');
+                        }
+                    });
+                    recognition.onresult = function (event) {
+                        var transcript = event.results[0][0].transcript;
+                        if (factInput && transcript) { factInput.value = transcript; factInput.focus(); }
+                    };
+                    recognition.onend = function () {
+                        listening = false;
+                        voiceBtn.classList.remove('is-listening');
+                        if (voiceLabel) voiceLabel.textContent = 'Voice';
+                    };
+                    recognition.onerror = function () {
+                        listening = false;
+                        voiceBtn.classList.remove('is-listening');
+                        if (voiceLabel) voiceLabel.textContent = 'Voice';
+                    };
+                }
+            }
+        })();
+    </script>
 </body>
 </html>

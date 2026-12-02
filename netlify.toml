@@ -1,10 +1,27 @@
 [build]
+  command = "npm install"
   publish = "public"
+  functions = "netlify/functions"
 
-# Proxy all requests through Netlify to the free Render Flask/ML backend.
-# Replace the Render URL below if your Render service gets a different subdomain.
+[functions]
+  node_bundler = "esbuild"
+
 [[redirects]]
-  from = "/*"
-  to = "https://verinews24.onrender.com/:splat"
+  from = "/api/news"
+  to = "/.netlify/functions/news"
   status = 200
-  force = true
+
+[[redirects]]
+  from = "/api/verify"
+  to = "/.netlify/functions/verify"
+  status = 200
+
+[[redirects]]
+  from = "/fact-checker"
+  to = "/#fact-checker"
+  status = 302
+
+[[redirects]]
+  from = "/about"
+  to = "/#about"
+  status = 302

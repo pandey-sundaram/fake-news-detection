@@ -20,7 +20,7 @@ def train_model(
     df['label'] = df['label'].astype(int)
     df = df[df['text'] != '']
 
-    vectorizer = TfidfVectorizer(stop_words='english', max_features=5000)
+    vectorizer = TfidfVectorizer(stop_words='english')
     X_tfidf = vectorizer.fit_transform(df['text'])
 
     # Higher C keeps predictions decisive for short headline inputs

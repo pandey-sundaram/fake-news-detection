@@ -28,8 +28,9 @@
 ## Key Features
 
 - **Truthfulness Percentage & Verified Facts:** Shows a `0%–100%` correctness meter, verdict badge (`REAL`, `PARTIALLY TRUE`, `FAKE`, `UNVERIFIED`), and a concise verified facts summary.
-- **NLP / ML Prediction:** Uses a **TF-IDF Vectorizer** (`max_features=5000`) and **Logistic Regression** (`C=100.0`) classifier to predict `REAL NEWS` or `FAKE NEWS` with model confidence.
-- **Continuous Self-Learning:** Automatically appends verified claims, factual summaries, and live news headlines to `dataset.csv` and retrains `model.pkl` and `vectorizer.pkl` in real time. Also includes **Teach: REAL** and **Teach: FAKE** buttons for manual corrections.
+- **ANI News & Reuters Wire Cross-Check:** Verifies claims against **ANI News** (`aninews.in`) and **Reuters** (`reuters.com`) and displays individual match percentages and links.
+- **NLP / ML Prediction:** Uses an unlimited-vocabulary **TF-IDF Vectorizer** and **Logistic Regression** classifier to predict `REAL NEWS` or `FAKE NEWS` with model confidence.
+- **Unlimited Continuous Self-Learning:** Automatically appends verified claims, factual summaries, live news headlines, and ANI/Reuters reports (persisted via `dataset.csv` locally or **Netlify Blobs** in production) and retrains in real time. Also includes **Teach: REAL** and **Teach: FAKE** buttons for manual corrections.
 - **Live News Coverage & Category Tabs:** Fetches real-time headlines via **Google News India RSS** and **NewsAPI** with category filtering (**Top**, **Business**, **Tech**, **Science**, **Sports**) via `/api/news`.
 - **URL Verification & Productivity Tools:**
   - Paste a public `http://` or `https://` news URL to extract and verify its headline/summary.
