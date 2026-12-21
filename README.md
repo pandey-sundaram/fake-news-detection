@@ -1,17 +1,17 @@
-# VeriNews24 v2.0 — AI & NLP Fake News Detection Platform
+# VeriNews24 v3.0 — Live News & Fact-Check Platform
 
 > **Live Website:** [https://verinews24.cc.cd](https://verinews24.cc.cd)  
 > **Created & Owned by:** [Sundaram Pandey](https://github.com/pandey-sundaram) • **License:** [MIT](LICENSE)
 
-**VeriNews24 v2.0** is an independent NLP, Machine Learning, and live fact-checking web platform built by **Sundaram Pandey**. It analyzes news headlines, viral claims, voice transcripts, or article URLs to classify news authenticity, cross-check live reports from **ANI News**, **Reuters**, **Google News**, and **NewsAPI**, compute multi-signal consensus, and display **verified facts** with a `0%–100%` truthfulness meter.
+**VeriNews24 v3.0** is an independent NLP, Machine Learning, and live fact-checking news platform built by **Sundaram Pandey**. It analyzes news headlines, viral claims, voice transcripts, or article URLs to classify news authenticity, cross-check live reports from **ANI News**, **Reuters**, **Google News**, and **NewsAPI**, compute multi-signal consensus, and display **verified facts** with a `0%–100%` truthfulness meter.
 
 ---
 
-## What's New in v2.0
+## What's New in v3.0
 
-- **Multi-Signal Consensus & Latency Engine:** Combines NLP ML predictions, ANI News & Reuters wire scores, live news coverage, and AI verification into a unified consensus badge and real-time response timer (`response_ms`).
-- **JSON Report Export & Shortcuts:** Added one-click **Export JSON** report download alongside **Copy Result** and `Ctrl+Enter` quick verification.
-- **100% Serverless Netlify Architecture:** Runs natively on Netlify static hosting + Netlify Functions (`Node.js ESM`) + Netlify Blobs for persistent continuous learning, alongside full local Python/Flask compatibility.
+- **Broadsheet News Platform Redesign:** Classic newspaper masthead, Georgia serif headlines, sharp `1px` editorial grid rules, featured 2-column **Lead Story**, crisp `#c8102e` newsroom crimson accents, and **Light** (newsprint) / **Dark** (Evening Edition) / **System** modes.
+- **Cleaner Header & Masthead:** Removed version badges and the top banner strip for an authentic, uncluttered front-page newsroom layout.
+- **No Distracting Canvas/Glow Effects:** Removed floating background particles, neon glow, and bounce animations for crisp readability and fast editorial feel.
 
 ---
 
@@ -44,7 +44,7 @@
   - **Voice Input** using the browser Web Speech API (`SpeechRecognition`).
   - **Copy Result** button for formatted fact-check sharing.
   - **Recently Checked** history strip (`localStorage`).
-- **Emerald Cyber Terminal UI:** Single-page smooth-scroll layout (`Home`, `Fact-Checker`, `About the Product`), obsidian + electric emerald/cyan aesthetic with **System / Light / Dark** theme modes, matching animated particle constellation canvas, live **analog + digital clock and date**, mobile-responsive design, and custom SVG logo & favicon.
+- **Broadsheet Editorial UI:** Single-page smooth-scroll news platform (`Home`, `Fact-Checker`, `About the Product`) with newspaper masthead, featured Lead Story, **System / Light / Dark** (newsprint & Evening Edition) modes, live **analog + digital clock and date**, mobile-responsive design, and custom editorial SVG logo & favicon.
 
 ---
 
@@ -63,7 +63,7 @@
 - **Local Backend:** Python, Flask, scikit-learn (`TfidfVectorizer`, `LogisticRegression`), Pandas
 - **Serverless Production API:** Netlify Functions (Node.js ESM) & Netlify Blobs (`@netlify/blobs`)
 - **Live News, Wires & Verification:** NewsAPI, Google News RSS (XML), ANI News, Reuters, OpenRouter Free Tier (`openrouter/free` & active `:free` models) with live-news fallback
-- **Frontend:** HTML5, CSS3 (Platen theme & animations), Vanilla JavaScript
+- **Frontend:** HTML5, CSS3 (Broadsheet newsroom theme, Light/Dark/System), Vanilla JavaScript
 
 ---
 
@@ -77,7 +77,7 @@ fake-news-detector/
 ├── model.pkl                   # Trained Logistic Regression model
 ├── vectorizer.pkl              # Trained TF-IDF Vectorizer
 ├── requirements.txt            # Python dependencies
-├── package.json                # Project metadata (v2.0.0) & Node dependencies (@netlify/blobs)
+├── package.json                # Project metadata (v3.0.0) & Node dependencies (@netlify/blobs)
 ├── LICENSE                     # MIT License (Copyright 2026 Sundaram Pandey)
 ├── netlify.toml                # Netlify build & API routing config
 ├── .env.example                # Environment variable template
@@ -96,7 +96,7 @@ fake-news-detector/
 ├── templates/
 │   └── index.html              # Flask Jinja2 single-page template
 └── static/
-    ├── style.css               # Platen theme (Light/Dark/System) & animations
+    ├── style.css               # Broadsheet newsroom theme (Light/Dark/System)
     ├── favicon.svg             # Browser tab favicon
     └── logo.svg                # VeriNews24 masthead emblem
 ```

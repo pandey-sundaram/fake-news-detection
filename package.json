@@ -1,7 +1,7 @@
 {
   "name": "verinews24",
-  "version": "2.0.0",
-  "description": "VeriNews24 v2.0 — AI, Wire-Agency & NLP Live Fake News Detection Platform",
+  "version": "3.0.0",
+  "description": "VeriNews24 v3.0 — Broadsheet News & Live Fact-Check Platform",
   "author": "Sundaram Pandey",
   "license": "MIT",
   "private": true,

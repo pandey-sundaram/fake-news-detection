@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#050b0a">
-    <title>VeriNews24 v2.0 — Live News &amp; Fact-Check Desk</title>
+    <meta name="theme-color" content="#c8102e">
+    <title>VeriNews24 — Live News &amp; Fact-Check Desk</title>
     <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
     <script>
         (function () {
@@ -30,7 +30,7 @@
                     LIVE FACT-CHECK DESK
                 </div>
                 <div class="brand-controls">
-                    <span class="edition-tag">V2.0 &bull; REAL-TIME NEWS &amp; VERIFICATION</span>
+                    <span class="edition-tag">REAL-TIME NEWS &amp; VERIFICATION</span>
                     <div class="theme-switcher" role="group" aria-label="Theme mode">
                         <button type="button" class="theme-btn" data-mode="system" title="Match OS setting">System</button>
                         <button type="button" class="theme-btn" data-mode="light" title="Light mode">Light</button>
@@ -61,7 +61,6 @@
                     <a href="#home" class="brand-link">
                         <img src="/static/logo.svg" alt="VeriNews24 logo" class="brand-logo">
                         <h1 class="site-title">VeriNews<span>24</span></h1>
-                        <span class="version-pill">v2.0</span>
                     </a>
                     <p class="site-tagline">Verify any headline in seconds — see how much is true and read the real story.</p>
                 </div>
@@ -88,20 +87,6 @@
     <main class="page-wrapper">
         <!-- SECTION 1: HOME -->
         <section id="home" class="page-section">
-            <!-- Sole Creator Bar -->
-            <div class="panel team-panel team-panel-top creator-banner">
-                <div class="creator-strip">
-                    <div class="creator-strip-left">
-                        <span class="section-kicker">VERINEWS24 v2.0 &bull; INDEPENDENT EDITION</span>
-                        <h2 class="team-title-sm">Created &amp; Engineered by Sundaram Pandey</h2>
-                    </div>
-                    <div class="creator-strip-right">
-                        <span class="creator-pill">Sole Developer &amp; Owner</span>
-                        <a href="https://github.com/pandey-sundaram" target="_blank" class="btn-outline creator-gh-link">GitHub: @pandey-sundaram &rarr;</a>
-                    </div>
-                </div>
-            </div>
-
             <!-- Hero Verification Panel -->
             <div class="home-hero panel">
                 <div class="hero-content">
@@ -598,14 +583,14 @@
                             if (distM < 150 && distM > 1) { n.x -= (dxM / distM) * 0.4; n.y -= (dyM / distM) * 0.4; }
                             ctx.beginPath();
                             ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
-                            ctx.fillStyle = n.accent ? (isDark ? 'rgba(34,211,238,0.6)' : 'rgba(8,145,178,0.38)') : (isDark ? 'rgba(52,211,153,0.42)' : 'rgba(5,150,105,0.24)');
+                            ctx.fillStyle = n.accent ? (isDark ? 'rgba(59,130,246,0.32)' : 'rgba(37,99,235,0.2)') : (isDark ? 'rgba(148,163,184,0.2)' : 'rgba(100,116,139,0.14)');
                             ctx.fill();
                             for (var j = i + 1; j < nodes.length; j++) {
                                 var m = nodes[j], dx = n.x - m.x, dy = n.y - m.y, d = Math.sqrt(dx * dx + dy * dy);
                                 if (d < 135) {
-                                    var alpha = (1 - d / 135) * (isDark ? 0.19 : 0.11);
+                                    var alpha = (1 - d / 135) * (isDark ? 0.1 : 0.06);
                                     ctx.beginPath(); ctx.moveTo(n.x, n.y); ctx.lineTo(m.x, m.y);
-                                    ctx.strokeStyle = isDark ? 'rgba(16,185,129,' + alpha.toFixed(3) + ')' : 'rgba(5,150,105,' + alpha.toFixed(3) + ')';
+                                    ctx.strokeStyle = isDark ? 'rgba(148,163,184,' + alpha.toFixed(3) + ')' : 'rgba(100,116,139,' + alpha.toFixed(3) + ')';
                                     ctx.lineWidth = 1; ctx.stroke();
                                 }
                             }

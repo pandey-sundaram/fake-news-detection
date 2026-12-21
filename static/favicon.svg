@@ -1,19 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <defs>
-    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#040a09"/>
-      <stop offset="60%" stop-color="#06372c"/>
-      <stop offset="100%" stop-color="#08242b"/>
-    </linearGradient>
-    <linearGradient id="rim" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#34d399" stop-opacity="0.9"/>
-      <stop offset="100%" stop-color="#22d3ee" stop-opacity="0.55"/>
-    </linearGradient>
-  </defs>
-  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#bg)" stroke="url(#rim)" stroke-width="2.5"/>
-  <!-- Stylized V Checkmark -->
-  <path d="M16 21 L28 45 L49 18" fill="none" stroke="#ecfdf5" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M28 45 L49 18" fill="none" stroke="#10b981" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <!-- Cyber Signal Dot -->
-  <circle cx="50" cy="49" r="5" fill="#22d3ee"/>
+  <rect x="2" y="2" width="60" height="60" rx="6" fill="#111111"/>
+  <rect x="2" y="2" width="60" height="7" rx="2" fill="#c8102e"/>
+  <path d="M16 24 L28 47 L49 20" fill="none" stroke="#ffffff" stroke-width="6.5" stroke-linecap="square" stroke-linejoin="miter"/>
+  <path d="M28 47 L49 20" fill="none" stroke="#c8102e" stroke-width="6.5" stroke-linecap="square" stroke-linejoin="miter"/>
 </svg>
