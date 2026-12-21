@@ -2338,4 +2338,105 @@ body {
         grid-template-columns: 1fr;
         gap: 10px;
     }
+
+    .creator-strip,
+    .owner-card-body {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .creator-gh-link,
+    .owner-links .btn-outline {
+        width: 100%;
+        text-align: center;
+    }
+}
+
+/* VeriNews24 v2.0 Sole-Owner & Consensus Badges */
+.version-pill {
+    display: inline-flex;
+    align-items: center;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.7px;
+    color: #fca5a5;
+    background: rgba(239, 68, 68, 0.16);
+    border: 1px solid rgba(248, 113, 113, 0.45);
+    padding: 3px 9px;
+    border-radius: 999px;
+    align-self: center;
+}
+
+.creator-banner {
+    border-left: 4px solid var(--crimson);
+}
+
+.creator-strip,
+.owner-card-body {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.creator-strip-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.creator-pill {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: var(--pill-bg);
+    color: var(--pill-ink);
+    border: 1px solid var(--border);
+}
+
+.report-kicker-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.report-meta-badges {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.consensus-pill,
+.latency-pill {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 3px 10px;
+    border-radius: 999px;
+    letter-spacing: 0.4px;
+}
+
+.consensus-real { background: var(--real-bg); color: var(--real); border: 1px solid var(--real-border); }
+.consensus-partial { background: var(--partial-bg); color: var(--partial); border: 1px solid var(--partial-border); }
+.consensus-fake { background: var(--fake-bg); color: var(--fake); border: 1px solid var(--fake-border); }
+
+.latency-pill {
+    background: var(--pill-bg);
+    color: var(--ink-soft);
+    border: 1px solid var(--border);
+    font-variant-numeric: tabular-nums;
+}
+
+.brief-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
 }

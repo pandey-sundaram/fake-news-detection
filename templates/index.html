@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#0b1120">
-    <title>VeriNews24 — Live News &amp; Fact-Check Desk</title>
+    <title>VeriNews24 v2.0 — Live News &amp; Fact-Check Desk</title>
     <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
     <script>
         (function () {
@@ -29,7 +29,7 @@
                     LIVE FACT-CHECK DESK
                 </div>
                 <div class="brand-controls">
-                    <span class="edition-tag">REAL-TIME NEWS &amp; VERIFICATION</span>
+                    <span class="edition-tag">V2.0 &bull; REAL-TIME NEWS &amp; VERIFICATION</span>
                     <div class="theme-switcher" role="group" aria-label="Theme mode">
                         <button type="button" class="theme-btn" data-mode="system" title="Match OS setting">System</button>
                         <button type="button" class="theme-btn" data-mode="light" title="Light mode">Light</button>
@@ -60,6 +60,7 @@
                     <a href="#home" class="brand-link">
                         <img src="{{ url_for('static', filename='logo.svg') }}" alt="VeriNews24 logo" class="brand-logo">
                         <h1 class="site-title">VeriNews<span>24</span></h1>
+                        <span class="version-pill">v2.0</span>
                     </a>
                     <p class="site-tagline">Verify any headline in seconds — see how much is true and read the real story.</p>
                 </div>
@@ -100,69 +101,42 @@
 
     <main class="page-wrapper">
         {% macro render_team_credits(compact=False) %}
-        <div class="panel team-panel {% if compact %}team-panel-top{% endif %}">
-            <div class="team-header {% if compact %}team-header-top{% endif %}">
-                <div>
-                    <span class="section-kicker">PROJECT CREDITS</span>
-                    <h2 class="{% if compact %}team-title-sm{% else %}section-title{% endif %}">Mentor, Developer &amp; Contributors</h2>
+        {% if compact %}
+        <div class="panel team-panel team-panel-top creator-banner">
+            <div class="creator-strip">
+                <div class="creator-strip-left">
+                    <span class="section-kicker">VERINEWS24 v2.0 &bull; INDEPENDENT EDITION</span>
+                    <h2 class="team-title-sm">Created &amp; Engineered by Sundaram Pandey</h2>
                 </div>
-                <p class="team-institute">7CS E2 &bull; Manav Rachna International Institute of Research and Studies</p>
-            </div>
-
-            {% if compact %}
-            <div class="team-grid-top">
-                <div class="team-card mentor-card tilt-card">
-                    <span class="team-role mentor-role">PROJECT MENTOR</span>
-                    <h3 class="team-name">Ms. Nidhi Sharma</h3>
-                    <span class="team-roll">Assistant Professor &bull; MRIIRS</span>
-                </div>
-                <div class="team-card lead-dev tilt-card">
-                    <span class="team-role">DEVELOPER</span>
-                    <h3 class="team-name">SUNDARAM PANDEY</h3>
-                    <span class="team-roll">1/23/SET/BCS/290 &bull; 7CS E2</span>
-                </div>
-                <div class="team-card tilt-card">
-                    <span class="team-role">CONTRIBUTOR 01</span>
-                    <h3 class="team-name">SATYAM MISHRA</h3>
-                    <span class="team-roll">1/23/SET/BCS/285 &bull; 7CS E2</span>
-                </div>
-                <div class="team-card tilt-card">
-                    <span class="team-role">CONTRIBUTOR 02</span>
-                    <h3 class="team-name">KARTIK SHARMA</h3>
-                    <span class="team-roll">1/23/SET/BCS/279 &bull; 7CS E2</span>
+                <div class="creator-strip-right">
+                    <span class="creator-pill">Sole Developer &amp; Owner</span>
+                    <a href="https://github.com/pandey-sundaram" target="_blank" class="btn-outline creator-gh-link">GitHub: @pandey-sundaram &rarr;</a>
                 </div>
             </div>
-            {% else %}
-            <div class="team-card mentor-card tilt-card">
-                <span class="team-role mentor-role">PROJECT MENTOR</span>
-                <h3 class="team-name">Ms. Nidhi Sharma</h3>
-                <span class="team-roll">Assistant Professor &bull; Manav Rachna International Institute of Research and Studies</span>
-            </div>
-
-            <div class="team-grid">
-                <div class="team-card lead-dev tilt-card">
-                    <span class="team-role">DEVELOPER</span>
-                    <h3 class="team-name">SUNDARAM PANDEY</h3>
-                    <span class="team-roll">1/23/SET/BCS/290 &bull; 7CS E2</span>
-                    <span class="team-org">Manav Rachna International Institute of Research and Studies</span>
-                </div>
-
-                <div class="team-card tilt-card">
-                    <span class="team-role">CONTRIBUTOR 01</span>
-                    <h3 class="team-name">SATYAM MISHRA</h3>
-                    <span class="team-roll">1/23/SET/BCS/285 &bull; 7CS E2</span>
-                    <span class="team-org">Manav Rachna International Institute of Research and Studies</span>
-                </div>
-
-                <div class="team-card tilt-card">
-                    <span class="team-role">CONTRIBUTOR 02</span>
-                    <h3 class="team-name">KARTIK SHARMA</h3>
-                    <span class="team-roll">1/23/SET/BCS/279 &bull; 7CS E2</span>
-                    <span class="team-org">Manav Rachna International Institute of Research and Studies</span>
-                </div>
-            </div>
-            {% endif %}
         </div>
+        {% else %}
+        <div class="panel team-panel">
+            <div class="team-header">
+                <div>
+                    <span class="section-kicker">AUTHOR &amp; OWNERSHIP</span>
+                    <h2 class="section-title">Designed &amp; Built by Sundaram Pandey</h2>
+                </div>
+                <p class="team-institute">VeriNews24 v2.0 &bull; MIT License</p>
+            </div>
+            <div class="team-card lead-dev owner-card tilt-card">
+                <div class="owner-card-body">
+                    <div>
+                        <span class="team-role">CREATOR &amp; SOLE DEVELOPER</span>
+                        <h3 class="team-name">Sundaram Pandey</h3>
+                        <span class="team-org">Full-Stack Architecture, NLP Pipeline, Wire Agency Verification &amp; Serverless Deployment</span>
+                    </div>
+                    <div class="owner-links">
+                        <a href="https://github.com/pandey-sundaram/fake-news-detection" target="_blank" class="btn-outline">View Repository &rarr;</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
         {% endmacro %}
 
         <!-- SECTION 1: HOME -->
@@ -275,7 +249,7 @@
                             </div>
 
                             <div class="form-actions">
-                                <span class="input-hint">Supports headlines, paragraphs, voice input, and news URLs</span>
+                                <span class="input-hint">Supports headlines, voice, URLs &bull; Press <code>Ctrl+Enter</code> to verify</span>
                                 <div class="action-buttons">
                                     <button type="button" id="voice-btn" class="btn-voice" title="Speak your news claim">
                                         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -297,7 +271,17 @@
                          data-verdict="{{ ai_result.verdict if ai_result else '' }}"
                          data-pct="{{ ai_result.correctness_percentage if ai_result else '' }}">
                         <div class="panel-header">
-                            <span class="section-kicker">VERIFICATION REPORT</span>
+                            <div class="report-kicker-row">
+                                <span class="section-kicker">VERIFICATION REPORT &bull; v2.0</span>
+                                <div class="report-meta-badges">
+                                    {% if signals and signals.consensus_label %}
+                                    <span class="consensus-pill consensus-{{ signals.consensus_class }}">{{ signals.consensus_label }}</span>
+                                    {% endif %}
+                                    {% if response_ms is not none %}
+                                    <span class="latency-pill">Verified in {{ "%.2f"|format(response_ms / 1000) }}s</span>
+                                    {% endif %}
+                                </div>
+                            </div>
                             <p class="checked-claim">"{{ user_input }}"</p>
                             {% if source_url %}
                             <a href="{{ source_url }}" target="_blank" class="source-url-tag">Checked from URL: {{ source_url }} &rarr;</a>
@@ -478,10 +462,10 @@
         <!-- SECTION 3: ABOUT THE PRODUCT -->
         <section id="about" class="page-section">
             <div class="panel about-hero">
-                <span class="section-kicker">PRODUCT DOCUMENTATION &amp; ARCHITECTURE</span>
-                <h2 class="about-heading">About VeriNews24</h2>
+                <span class="section-kicker">PRODUCT OVERVIEW &bull; VERSION 2.0</span>
+                <h2 class="about-heading">About VeriNews24 v2.0</h2>
                 <p class="about-lead">
-                    <strong>VeriNews24</strong> is an NLP-powered Fake News Detection and Live Fact-Checking Platform designed to evaluate news headlines and viral claims in seconds. It combines a self-learning Machine Learning classifier (TF-IDF + Logistic Regression) with real-time news retrieval and AI fact verification.
+                    <strong>VeriNews24 v2.0</strong> is an independent NLP-powered Fake News Detection and Live Fact-Checking Platform designed and built by <strong>Sundaram Pandey</strong>. Version 2.0 pairs a self-learning TF-IDF + Logistic Regression classifier with parallel wire-agency cross-checking (ANI News &amp; Reuters), live news feeds, multi-signal consensus scoring, and AI fact verification.
                 </p>
                 <div class="hero-links">
                     <a href="#fact-checker" class="btn-verify">Launch Fact-Checker &rarr;</a>
@@ -1127,7 +1111,16 @@
                 });
             }
 
-            renderHistory();
+                    if (factInput && checkerForm) {
+                        factInput.addEventListener('keydown', function (e) {
+                            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                                e.preventDefault();
+                                checkerForm.submit();
+                            }
+                        });
+                    }
+
+                    renderHistory();
         })();
     </script>
 </body>

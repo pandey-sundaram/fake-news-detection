@@ -462,16 +462,48 @@ function applyLearnedSamples(dataset, samples) {
   return { dataset: updated, learned: added > 0, added, total: updated.length };
 }
 
+function buildSignalSummary({ prediction, resourceStatus, wireChecks, aiResult }) {
+  const activeWires = (wireChecks || []).filter((w) => w.score > 0);
+  const topWireScore = activeWires.length ? Math.max(...activeWires.map((w) => w.score)) : 0;
+  const aiVerdict = String((aiResult && aiResult.verdict) || 'UNVERIFIED').toUpperCase();
+  const aiPct = Number((aiResult && aiResult.correctness_percentage) || 0);
+
+  let consensusLabel = 'Mixed Signals';
+  let consensusClass = 'partial';
+  if (aiVerdict === 'REAL' && (topWireScore >= 50 || prediction === 'REAL NEWS')) {
+    consensusLabel = 'High Real Consensus';
+    consensusClass = 'real';
+  } else if (aiVerdict === 'FAKE' && (prediction === 'FAKE NEWS' || activeWires.some((w) => w.badge === 'fake') || aiPct <= 25)) {
+    consensusLabel = 'Strong Fake Signal';
+    consensusClass = 'fake';
+  } else if (aiVerdict === 'REAL') {
+    consensusLabel = 'Verified True';
+    consensusClass = 'real';
+  } else if (aiVerdict === 'FAKE') {
+    consensusLabel = 'Flagged False';
+    consensusClass = 'fake';
+  }
+
+  return {
+    consensus_label: consensusLabel,
+    consensus_class: consensusClass,
+    wire_hits: activeWires.length,
+    top_wire_score: topWireScore,
+    has_live_sources: resourceStatus === 'Resource Available',
+  };
+}
+
 export default async (req) => {
   if (req.method === 'GET') {
     const dataset = await loadDataset();
-    return Response.json({ dataset_count: dataset.length });
+    return Response.json({ version: '2.0.0', dataset_count: dataset.length });
   }
 
   if (req.method !== 'POST') {
     return Response.json({ error: 'Method not allowed' }, { status: 405 });
   }
 
+  const startedAt = Date.now();
   let body = {};
   try {
     body = await req.json();
@@ -528,7 +560,16 @@ export default async (req) => {
     if (res.learned) await saveDataset(dataset);
   }
 
+  const signals = buildSignalSummary({
+    prediction,
+    resourceStatus: relatedRes.resource_status,
+    wireChecks,
+    aiResult,
+  });
+
   return Response.json({
+    version: '2.0.0',
+    response_ms: Date.now() - startedAt,
     user_input: userInput,
     source_url: sourceUrl,
     prediction,
@@ -537,6 +578,7 @@ export default async (req) => {
     related_sources: relatedRes.related_sources,
     wire_checks: wireChecks,
     ai_result: aiResult,
+    signals,
     learn_status: learnStatus,
     dataset_count: dataset.length,
   });

@@ -1,8 +1,17 @@
-# VeriNews24 — Fake News Detection & Live Fact-Check Platform
+# VeriNews24 v2.0 — AI & NLP Fake News Detection Platform
 
-> **Live Website:** [https://verinews24.cc.cd](https://verinews24.cc.cd)
+> **Live Website:** [https://verinews24.cc.cd](https://verinews24.cc.cd)  
+> **Created & Owned by:** [Sundaram Pandey](https://github.com/pandey-sundaram) • **License:** [MIT](LICENSE)
 
-**VeriNews24** is a B.Tech CSE NLP & Machine Learning web application built with **Python, Flask, scikit-learn, and live news feeds**. It analyzes news headlines, claims, or article URLs to predict whether a claim resembles fake or real news, checks live news coverage, estimates **how much of the news is correct (`0%–100%`)**, and displays **verified facts**.
+**VeriNews24 v2.0** is an independent NLP, Machine Learning, and live fact-checking web platform built by **Sundaram Pandey**. It analyzes news headlines, viral claims, voice transcripts, or article URLs to classify news authenticity, cross-check live reports from **ANI News**, **Reuters**, **Google News**, and **NewsAPI**, compute multi-signal consensus, and display **verified facts** with a `0%–100%` truthfulness meter.
+
+---
+
+## What's New in v2.0
+
+- **Multi-Signal Consensus & Latency Engine:** Combines NLP ML predictions, ANI News & Reuters wire scores, live news coverage, and AI verification into a unified consensus badge and real-time response timer (`response_ms`).
+- **JSON Report Export & Shortcuts:** Added one-click **Export JSON** report download alongside **Copy Result** and `Ctrl+Enter` quick verification.
+- **100% Serverless Netlify Architecture:** Runs natively on Netlify static hosting + Netlify Functions (`Node.js ESM`) + Netlify Blobs for persistent continuous learning, alongside full local Python/Flask compatibility.
 
 ---
 
@@ -16,12 +25,10 @@
 
 ---
 
-## Project Credits
+## Author & License
 
-- **Project Mentor:** Ms. Nidhi Sharma *(Assistant Professor, Manav Rachna International Institute of Research and Studies)*
-- **Developer:** SUNDARAM PANDEY (`1/23/SET/BCS/290`, `7CS E2`, *Manav Rachna International Institute of Research and Studies*)
-- **Contributor 01:** SATYAM MISHRA (`1/23/SET/BCS/285`, `7CS E2`, *Manav Rachna International Institute of Research and Studies*)
-- **Contributor 02:** KARTIK SHARMA (`1/23/SET/BCS/279`, `7CS E2`, *Manav Rachna International Institute of Research and Studies*)
+- **Creator & Sole Developer:** **Sundaram Pandey** ([@pandey-sundaram](https://github.com/pandey-sundaram))
+- **License:** Released under the [MIT License](LICENSE) (`Copyright (c) 2026 Sundaram Pandey`).
 
 ---
 
@@ -70,7 +77,8 @@ fake-news-detector/
 ├── model.pkl                   # Trained Logistic Regression model
 ├── vectorizer.pkl              # Trained TF-IDF Vectorizer
 ├── requirements.txt            # Python dependencies
-├── package.json                # Node dependencies (@netlify/blobs)
+├── package.json                # Project metadata (v2.0.0) & Node dependencies (@netlify/blobs)
+├── LICENSE                     # MIT License (Copyright 2026 Sundaram Pandey)
 ├── netlify.toml                # Netlify build & API routing config
 ├── .env.example                # Environment variable template
 ├── .gitignore                  # Keeps .env, node_modules, and cache files out of Git

@@ -738,18 +738,52 @@ def predict_news(text):
     return label_text, confidence
 
 
+def build_signal_summary(prediction, resource_status, wire_checks, ai_result):
+    """Computes unified v2.0 signal consensus across NLP, wires, and AI."""
+    active_wires = [w for w in (wire_checks or []) if w.get("score", 0) > 0]
+    top_wire_score = max((w["score"] for w in active_wires), default=0)
+    ai_verdict = str((ai_result or {}).get("verdict", "UNVERIFIED")).upper()
+    ai_pct = int((ai_result or {}).get("correctness_percentage", 0) or 0)
+
+    consensus_label = "Mixed Signals"
+    consensus_class = "partial"
+    if ai_verdict == "REAL" and (top_wire_score >= 50 or prediction == "REAL NEWS"):
+        consensus_label = "High Real Consensus"
+        consensus_class = "real"
+    elif ai_verdict == "FAKE" and (prediction == "FAKE NEWS" or any(w.get("badge") == "fake" for w in active_wires) or ai_pct <= 25):
+        consensus_label = "Strong Fake Signal"
+        consensus_class = "fake"
+    elif ai_verdict == "REAL":
+        consensus_label = "Verified True"
+        consensus_class = "real"
+    elif ai_verdict == "FAKE":
+        consensus_label = "Flagged False"
+        consensus_class = "fake"
+
+    return {
+        "consensus_label": consensus_label,
+        "consensus_class": consensus_class,
+        "wire_hits": len(active_wires),
+        "top_wire_score": top_wire_score,
+        "has_live_sources": resource_status == "Resource Available",
+    }
+
+
 @app.route('/', methods=['GET', 'POST'])
 @app.route('/fact-checker', methods=['GET', 'POST'])
 def home():
     if request.method == 'GET' and request.path == '/fact-checker':
         return redirect('/#fact-checker')
 
+    started_at = time.time()
     ml_prediction = None
     ml_confidence = None
     resource_status = None
     related_sources = []
     ai_result = None
     wire_checks = []
+    signals = None
+    response_ms = None
     learn_status = None
     user_input = ""
     source_url = None
@@ -786,6 +820,8 @@ def home():
                     user_input, ai_result, related_sources, wire_checks
                 )
                 learn_status = learn_from_samples(auto_samples)
+            signals = build_signal_summary(ml_prediction, resource_status, wire_checks, ai_result)
+            response_ms = int((time.time() - started_at) * 1000)
         else:
             latest_news = get_latest_news(selected_category)
     else:
@@ -801,6 +837,8 @@ def home():
         related_sources=related_sources,
         ai_result=ai_result,
         wire_checks=wire_checks,
+        signals=signals,
+        response_ms=response_ms,
         learn_status=learn_status,
         dataset_count=dataset_count,
         user_input=user_input,
@@ -827,7 +865,7 @@ def about():
 @app.route('/health')
 def health():
     """Health-check endpoint for cloud hosting platforms."""
-    return jsonify({"status": "ok"}), 200
+    return jsonify({"status": "ok", "version": "2.0.0"}), 200
 
 
 if __name__ == '__main__':
