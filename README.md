@@ -44,7 +44,7 @@
   - **Voice Input** using the browser Web Speech API (`SpeechRecognition`).
   - **Copy Result** button for formatted fact-check sharing.
   - **Recently Checked** history strip (`localStorage`).
-- **Animated Platen Newsroom UI:** Single-page smooth-scroll layout (`Home`, `Fact-Checker`, `About the Product`), **System / Light / Dark** theme modes, live **analog + digital clock and date**, mobile-responsive design, and custom SVG logo & favicon.
+- **Emerald Cyber Terminal UI:** Single-page smooth-scroll layout (`Home`, `Fact-Checker`, `About the Product`), obsidian + electric emerald/cyan aesthetic with **System / Light / Dark** theme modes, matching animated particle constellation canvas, live **analog + digital clock and date**, mobile-responsive design, and custom SVG logo & favicon.
 
 ---
 
