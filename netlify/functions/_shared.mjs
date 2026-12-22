@@ -51,8 +51,27 @@ export const STARTER_DATASET = [
 const newsCache = new Map();
 
 export function extractKeywords(text, limit = 8) {
-  const words = String(text || '').toLowerCase().match(/\b[a-z0-9]{2,}\b/g) || [];
+  // Strip formatted numbers first so '$1,000,000' never turns into bogus '000' tokens
+  const cleaned = String(text || '').toLowerCase().replace(/[$₹€£]?\d[\d,]*(?:\.\d+)?/g, ' ');
+  const words = cleaned.match(/\b[a-z]{3,}\b/g) || [];
   return words.filter((w) => !STOP_WORDS.has(w)).slice(0, limit).join(' ');
+}
+
+export function extractNumbers(text) {
+  const raw = String(text || '').match(/\b\d[\d,]*(?:\.\d+)?\b/g) || [];
+  return raw.map((t) => t.replace(/,/g, '')).filter((t) => t.length >= 2);
+}
+
+export function isValidNewsClaim(text) {
+  const t = String(text || '').trim();
+  if (t.length < 10) return false;
+  const words = t.match(/[a-zA-Z0-9$₹€£']+/g) || [];
+  return words.length >= 3;
+}
+
+export function containsWholeWord(blob, word) {
+  const escaped = String(word || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`\\b${escaped}\\b`, 'i').test(String(blob || ''));
 }
 
 export function decodeEntities(str) {

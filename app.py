@@ -97,10 +97,36 @@ STOP_WORDS = {
 
 
 def extract_keywords(text, limit=8):
-    """Extracts important non-stopword terms from user news input."""
-    words = re.findall(r'\b[a-zA-Z0-9]{2,}\b', text.lower())
+    """Extracts important non-stopword terms without shredding formatted numbers like $1,000,000."""
+    # Remove formatted numbers first so '$1,000,000' never turns into bogus '000' keywords
+    cleaned = re.sub(r'[\$₹€£]?\d[\d,]*(?:\.\d+)?', ' ', text.lower())
+    words = re.findall(r'\b[a-z]{3,}\b', cleaned)
     keywords = [w for w in words if w not in STOP_WORDS]
     return " ".join(keywords[:limit])
+
+
+def extract_numbers(text):
+    """Extracts normalized numeric tokens (e.g. '$1,000,000' -> '1000000')."""
+    raw = re.findall(r'\b\d[\d,]*(?:\.\d+)?\b', str(text or ''))
+    nums = []
+    for tok in raw:
+        norm = tok.replace(',', '')
+        if len(norm) >= 2:
+            nums.append(norm)
+    return nums
+
+
+def is_valid_news_claim(text):
+    """Rejects greetings, fragments, and non-claims like 'hi'."""
+    t = str(text or '').strip()
+    if len(t) < 10:
+        return False
+    words = re.findall(r"[a-zA-Z0-9$₹€£']+", t)
+    return len(words) >= 3
+
+
+def _contains_whole_word(blob, word):
+    return bool(re.search(r'\b' + re.escape(word) + r'\b', blob))
 
 
 def search_news_api(query, domains=None):
@@ -492,10 +518,21 @@ def get_free_deepseek_models():
 
 
 def fallback_live_verification(news_text, live_articles, ml_prediction=None, ml_confidence=None):
-    """Scores the best single article (never a merged blob) when OpenRouter free limits are busy."""
+    """Conservative verification fallback: whole-word + number checks; never falsely shouts 92% REAL."""
+    if not is_valid_news_claim(news_text):
+        return {
+            "status": "success",
+            "is_fallback": True,
+            "is_invalid_claim": True,
+            "verdict": "UNVERIFIED",
+            "correctness_percentage": 0,
+            "correct_news": "Please enter a complete news headline, factual claim, or article URL (at least 3 words).",
+            "explanation": "Input is too short to evaluate as a news claim.",
+        }
+
     claim_words = set(extract_keywords(news_text, limit=10).split())
+    claim_numbers = extract_numbers(news_text)
     hoax_terms = {"dead", "died", "killed", "death", "instant", "miracle", "microchip", "flat", "whatsapp", "secret"}
-    universal_freebie_terms = {"every", "all", "unlimited", "lifetime", "permanent", "free"}
     lower_claim = news_text.lower()
     has_universal_claim = (
         ("free" in lower_claim and any(t in lower_claim for t in ("every", "all ", "nationwide", "unlimited", "lifetime")))
@@ -506,17 +543,19 @@ def fallback_live_verification(news_text, live_articles, ml_prediction=None, ml_
     best_overlap = 0
     for art in live_articles:
         art_blob = ((art.get("title") or "") + " " + (art.get("description") or "")).lower()
-        overlap = sum(1 for w in claim_words if w in art_blob)
+        overlap = sum(1 for w in claim_words if _contains_whole_word(art_blob, w))
         if overlap > best_overlap:
             best_overlap = overlap
             best_article = art
 
     best_blob = ((best_article.get("title") or "") + " " + (best_article.get("description") or "")).lower() if best_article else ""
+    best_blob_numbers = set(extract_numbers(best_blob))
     ratio = (best_overlap / len(claim_words)) if claim_words else 0.0
 
-    # Check if the claim asserts death/hoax terms absent from the single best matching article
+    # Check if the claim asserts specific numbers missing from live coverage (e.g. "India's GDP is $1,000,000")
+    missing_numbers = [n for n in claim_numbers if n not in best_blob_numbers]
     claim_hoax = claim_words & hoax_terms
-    contradicted = any(term not in best_blob for term in claim_hoax) and bool(live_articles)
+    contradicted = any(not _contains_whole_word(best_blob, term) for term in claim_hoax) and bool(live_articles)
     unsupported_universal = has_universal_claim and (ratio < 0.78 or ("every" not in best_blob and "all " not in best_blob))
 
     if contradicted or (not live_articles and ml_prediction == "FAKE NEWS"):
@@ -534,20 +573,30 @@ def fallback_live_verification(news_text, live_articles, ml_prediction=None, ml_
         top = "; ".join(f"{a['title']} ({a['source']})" for a in live_articles[:2])
         correct_news = f"No live news report supports this sweeping claim. Closest reports: {top}." if live_articles else "No credible news report supports this sweeping freebie/universal claim."
         explanation = "Local classifier flagged this claim as FAKE and no single live article confirms its full scope."
-    elif live_articles and ratio >= 0.72 and not unsupported_universal:
-        pct = min(92, max(72, int(65 + ratio * 27)))
-        verdict = "REAL"
-        top = f"{best_article['title']} ({best_article['source']})"
-        correct_news = f"Live news report closely matches this claim: {top}."
-        explanation = f"Best single matching live article covers {best_overlap}/{len(claim_words)} key claim terms."
-    elif live_articles:
-        pct = 35 if ml_prediction == "FAKE NEWS" else 48
+    elif missing_numbers:
+        pct = 15
+        verdict = "UNVERIFIED"
+        if live_articles:
+            top = "; ".join(f"{a['title']} ({a['source']})" for a in live_articles[:2])
+            correct_news = f"Live news reports do not confirm the figure(s) ({', '.join(claim_numbers[:3])}) in this claim. Closest coverage: {top}."
+        else:
+            correct_news = f"No credible live report confirms the figure(s) ({', '.join(claim_numbers[:3])}) in this claim."
+        explanation = "Claim contains specific numeric values not confirmed by live headlines (AI fact-check unavailable right now)."
+    elif live_articles and ratio >= 0.75 and not unsupported_universal and len(claim_words) >= 3:
+        # Never claim 92% REAL purely from keyword overlap without AI confirmation
+        pct = min(72, max(58, int(52 + ratio * 20)))
         verdict = "PARTIALLY TRUE"
+        top = f"{best_article['title']} ({best_article['source']})"
+        correct_news = f"A live headline closely overlaps this topic (verify full details): {top}."
+        explanation = f"Fallback matched {best_overlap}/{len(claim_words)} whole words in a single article; AI verifier was temporarily unavailable."
+    elif live_articles:
+        pct = 30 if ml_prediction == "FAKE NEWS" else 42
+        verdict = "UNVERIFIED" if ml_prediction != "FAKE NEWS" else "PARTIALLY TRUE"
         top = "; ".join(f"{a['title']} ({a['source']})" for a in live_articles[:2])
         correct_news = f"Only partial/related coverage was found: {top}."
-        explanation = "No single live article confirms every detail of the claim; verify exact scope in the sources below."
+        explanation = "No single live article confirms every detail of the claim; verify exact facts in the sources below."
     else:
-        pct = 25 if ml_prediction == "FAKE NEWS" else 50
+        pct = 25 if ml_prediction == "FAKE NEWS" else 40
         verdict = "FAKE" if ml_prediction == "FAKE NEWS" else "UNVERIFIED"
         correct_news = "No matching live news reports were found for this exact claim right now."
         explanation = "Try including specific names, dates, or events for stronger live coverage matching."
@@ -597,8 +646,14 @@ def verify_news_with_deepseek(news_text, live_articles, ml_prediction=None, ml_c
     else:
         context_lines = "No matching recent live news articles were found."
 
+    if not is_valid_news_claim(news_text):
+        return fallback_live_verification(news_text, live_articles, ml_prediction, ml_confidence)
+
     system_prompt = (
-        "Compare the news claim against the live headlines and verified facts. "
+        "You are a strict fact-checker. Check the claim against BOTH the live headlines AND established "
+        "real-world facts (geography, GDP/economic magnitudes, numbers, science, history, official policies). "
+        "If a claim is absurd, factually wrong (e.g. wrong number/scale/unit), exaggerated, or a hoax, mark it FAKE (0-20%). "
+        "If the input is just a greeting or fragment and not a factual claim, mark it UNVERIFIED (0%). "
         "Reply ONLY with compact JSON:\n"
         '{"verdict": "REAL"|"PARTIALLY TRUE"|"FAKE"|"UNVERIFIED", '
         '"correctness_percentage": <0-100 int>, '
@@ -751,26 +806,34 @@ def predict_news(text):
 
 
 def build_signal_summary(prediction, resource_status, wire_checks, ai_result):
-    """Computes unified v2.0 signal consensus across NLP, wires, and AI."""
+    """Computes unified signal consensus without claiming High Real Consensus on fallbacks."""
     active_wires = [w for w in (wire_checks or []) if w.get("score", 0) > 0]
     top_wire_score = max((w["score"] for w in active_wires), default=0)
     ai_verdict = str((ai_result or {}).get("verdict", "UNVERIFIED")).upper()
     ai_pct = int((ai_result or {}).get("correctness_percentage", 0) or 0)
+    is_fallback = bool((ai_result or {}).get("is_fallback"))
+    is_invalid = bool((ai_result or {}).get("is_invalid_claim"))
 
     consensus_label = "Mixed Signals"
     consensus_class = "partial"
-    if ai_verdict == "REAL" and (top_wire_score >= 50 or prediction == "REAL NEWS"):
-        consensus_label = "High Real Consensus"
-        consensus_class = "real"
+    if is_invalid:
+        consensus_label = "Not a News Claim"
+        consensus_class = "partial"
     elif ai_verdict == "FAKE" and (prediction == "FAKE NEWS" or any(w.get("badge") == "fake" for w in active_wires) or ai_pct <= 25):
         consensus_label = "Strong Fake Signal"
         consensus_class = "fake"
-    elif ai_verdict == "REAL":
-        consensus_label = "Verified True"
-        consensus_class = "real"
     elif ai_verdict == "FAKE":
         consensus_label = "Flagged False"
         consensus_class = "fake"
+    elif is_fallback:
+        consensus_label = "Needs Verification"
+        consensus_class = "partial"
+    elif ai_verdict == "REAL" and (top_wire_score >= 50 or prediction == "REAL NEWS"):
+        consensus_label = "High Real Consensus"
+        consensus_class = "real"
+    elif ai_verdict == "REAL":
+        consensus_label = "Verified True"
+        consensus_class = "real"
 
     return {
         "consensus_label": consensus_label,

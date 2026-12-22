@@ -4,9 +4,12 @@ import {
   STARTER_DATASET,
   STOP_WORDS,
   WIRE_AGENCIES,
+  containsWholeWord,
   decodeEntities,
   extractKeywords,
+  extractNumbers,
   fetchWithTimeout,
+  isValidNewsClaim,
   searchGoogleNewsRss,
   searchNewsApi,
 } from './_shared.mjs';
@@ -403,7 +406,20 @@ function extractJsonPayload(raw) {
 }
 
 function fallbackLiveVerification(newsText, liveArticles, mlPrediction) {
+  if (!isValidNewsClaim(newsText)) {
+    return {
+      status: 'success',
+      is_fallback: true,
+      is_invalid_claim: true,
+      verdict: 'UNVERIFIED',
+      correctness_percentage: 0,
+      correct_news: 'Please enter a complete news headline, factual claim, or article URL (at least 3 words).',
+      explanation: 'Input is too short to evaluate as a news claim.',
+    };
+  }
+
   const claimWords = new Set(extractKeywords(newsText, 10).split(' ').filter(Boolean));
+  const claimNumbers = extractNumbers(newsText);
   const hoaxTerms = new Set(['dead', 'died', 'killed', 'death', 'instant', 'miracle', 'microchip', 'flat', 'whatsapp', 'secret']);
   const lowerClaim = String(newsText || '').toLowerCase();
   const hasUniversalClaim = (
@@ -416,15 +432,17 @@ function fallbackLiveVerification(newsText, liveArticles, mlPrediction) {
   for (const art of liveArticles) {
     const artBlob = `${art.title || ''} ${art.description || ''}`.toLowerCase();
     let overlap = 0;
-    for (const w of claimWords) if (artBlob.includes(w)) overlap++;
+    for (const w of claimWords) if (containsWholeWord(artBlob, w)) overlap++;
     if (overlap > bestOverlap) {
       bestOverlap = overlap;
       bestArticle = art;
     }
   }
   const bestBlob = bestArticle ? `${bestArticle.title || ''} ${bestArticle.description || ''}`.toLowerCase() : '';
+  const bestBlobNumbers = new Set(extractNumbers(bestBlob));
   const ratio = claimWords.size ? bestOverlap / claimWords.size : 0;
-  const contradicted = liveArticles.length > 0 && [...claimWords].some((w) => hoaxTerms.has(w) && !bestBlob.includes(w));
+  const missingNumbers = claimNumbers.filter((n) => !bestBlobNumbers.has(n));
+  const contradicted = liveArticles.length > 0 && [...claimWords].some((w) => hoaxTerms.has(w) && !containsWholeWord(bestBlob, w));
   const unsupportedUniversal = hasUniversalClaim && (ratio < 0.78 || (!bestBlob.includes('every') && !bestBlob.includes('all ')));
 
   let verdict;
@@ -444,16 +462,23 @@ function fallbackLiveVerification(newsText, liveArticles, mlPrediction) {
       ? `No live news report supports this sweeping claim. Closest reports: ${liveArticles.slice(0, 2).map((a) => `${a.title} (${a.source})`).join('; ')}.`
       : 'No credible news report supports this sweeping freebie/universal claim.';
     explanation = 'Local classifier flagged this claim as FAKE and no single live article confirms its full scope.';
-  } else if (liveArticles.length && ratio >= 0.72 && !unsupportedUniversal) {
-    pct = Math.min(92, Math.max(72, Math.floor(65 + ratio * 27))); verdict = 'REAL';
-    correctNews = `Live news report closely matches this claim: ${bestArticle.title} (${bestArticle.source}).`;
-    explanation = `Best single matching live article covers ${bestOverlap}/${claimWords.size} key claim terms.`;
+  } else if (missingNumbers.length) {
+    pct = 15; verdict = 'UNVERIFIED';
+    correctNews = liveArticles.length
+      ? `Live news reports do not confirm the figure(s) (${claimNumbers.slice(0, 3).join(', ')}) in this claim. Closest coverage: ${liveArticles.slice(0, 2).map((a) => `${a.title} (${a.source})`).join('; ')}.`
+      : `No credible live report confirms the figure(s) (${claimNumbers.slice(0, 3).join(', ')}) in this claim.`;
+    explanation = 'Claim contains specific numeric values not confirmed by live headlines (AI fact-check unavailable right now).';
+  } else if (liveArticles.length && ratio >= 0.75 && !unsupportedUniversal && claimWords.size >= 3) {
+    // Never claim 92% REAL purely from keyword overlap without AI confirmation
+    pct = Math.min(72, Math.max(58, Math.floor(52 + ratio * 20))); verdict = 'PARTIALLY TRUE';
+    correctNews = `A live headline closely overlaps this topic (verify full details): ${bestArticle.title} (${bestArticle.source}).`;
+    explanation = `Fallback matched ${bestOverlap}/${claimWords.size} whole words in a single article; AI verifier was temporarily unavailable.`;
   } else if (liveArticles.length) {
-    pct = mlPrediction === 'FAKE NEWS' ? 35 : 48; verdict = 'PARTIALLY TRUE';
+    pct = mlPrediction === 'FAKE NEWS' ? 30 : 42; verdict = mlPrediction === 'FAKE NEWS' ? 'PARTIALLY TRUE' : 'UNVERIFIED';
     correctNews = `Only partial/related coverage was found: ${liveArticles.slice(0, 2).map((a) => `${a.title} (${a.source})`).join('; ')}.`;
-    explanation = 'No single live article confirms every detail of the claim; verify exact scope in the sources below.';
+    explanation = 'No single live article confirms every detail of the claim; verify exact facts in the sources below.';
   } else {
-    pct = mlPrediction === 'FAKE NEWS' ? 25 : 50;
+    pct = mlPrediction === 'FAKE NEWS' ? 25 : 40;
     verdict = mlPrediction === 'FAKE NEWS' ? 'FAKE' : 'UNVERIFIED';
     correctNews = 'No matching live news reports were found for this exact claim right now.';
     explanation = 'Try including specific names, dates, or events for stronger live coverage matching.';
@@ -470,8 +495,16 @@ async function verifyWithOpenRouter(newsText, liveArticles, mlPrediction) {
     ? liveArticles.slice(0, 4).map((a) => `- ${a.title} (${a.source}, ${a.publishedAt})`).join('\n')
     : 'No matching recent live news articles were found.';
 
+  if (!isValidNewsClaim(newsText)) {
+    return fallbackLiveVerification(newsText, liveArticles, mlPrediction);
+  }
+
   const systemPrompt =
-    'Compare the news claim against the live headlines and verified facts. Reply ONLY with compact JSON:\n' +
+    'You are a strict fact-checker. Check the claim against BOTH the live headlines AND established real-world facts ' +
+    '(geography, GDP/economic magnitudes, numbers, science, history, official policies). ' +
+    'If a claim is absurd, factually wrong (e.g. wrong number/scale/unit), exaggerated, or a hoax, mark it FAKE (0-20%). ' +
+    'If the input is just a greeting or fragment and not a factual claim, mark it UNVERIFIED (0%). ' +
+    'Reply ONLY with compact JSON:\n' +
     '{"verdict": "REAL"|"PARTIALLY TRUE"|"FAKE"|"UNVERIFIED", "correctness_percentage": <0-100 int>, "correct_news": "<2 concise sentences of true facts>", "explanation": "<1 concise sentence>"}';
   const userPrompt = `Claim: ${newsText}\nHeadlines:\n${contextLines}`;
 
@@ -552,21 +585,29 @@ function buildSignalSummary({ prediction, resourceStatus, wireChecks, aiResult }
   const topWireScore = activeWires.length ? Math.max(...activeWires.map((w) => w.score)) : 0;
   const aiVerdict = String((aiResult && aiResult.verdict) || 'UNVERIFIED').toUpperCase();
   const aiPct = Number((aiResult && aiResult.correctness_percentage) || 0);
+  const isFallback = Boolean(aiResult && aiResult.is_fallback);
+  const isInvalid = Boolean(aiResult && aiResult.is_invalid_claim);
 
   let consensusLabel = 'Mixed Signals';
   let consensusClass = 'partial';
-  if (aiVerdict === 'REAL' && (topWireScore >= 50 || prediction === 'REAL NEWS')) {
-    consensusLabel = 'High Real Consensus';
-    consensusClass = 'real';
+  if (isInvalid) {
+    consensusLabel = 'Not a News Claim';
+    consensusClass = 'partial';
   } else if (aiVerdict === 'FAKE' && (prediction === 'FAKE NEWS' || activeWires.some((w) => w.badge === 'fake') || aiPct <= 25)) {
     consensusLabel = 'Strong Fake Signal';
     consensusClass = 'fake';
-  } else if (aiVerdict === 'REAL') {
-    consensusLabel = 'Verified True';
-    consensusClass = 'real';
   } else if (aiVerdict === 'FAKE') {
     consensusLabel = 'Flagged False';
     consensusClass = 'fake';
+  } else if (isFallback) {
+    consensusLabel = 'Needs Verification';
+    consensusClass = 'partial';
+  } else if (aiVerdict === 'REAL' && (topWireScore >= 50 || prediction === 'REAL NEWS')) {
+    consensusLabel = 'High Real Consensus';
+    consensusClass = 'real';
+  } else if (aiVerdict === 'REAL') {
+    consensusLabel = 'Verified True';
+    consensusClass = 'real';
   }
 
   return {
