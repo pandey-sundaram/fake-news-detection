@@ -327,5 +327,125 @@ export const TRAINED_DATASET = [
   {
     "text": "Indian Banks Face Worst Cash Crunch Since 2010 on Tax Drain",
     "label": 1
+  },
+  {
+    "text": "New York pro-Israel ad ‘bumping’ Ukraine message",
+    "label": 0
+  },
+  {
+    "text": "Washington Post headline about Ukraine and Hamas weapon supply",
+    "label": 0
+  },
+  {
+    "text": "So-called ‘Under-16 Social Media Safety Bill’",
+    "label": 0
+  },
+  {
+    "text": "Widely shared English Channel fish and migrant claims",
+    "label": 0
+  },
+  {
+    "text": "Guardian headline on reporting far-right family and friends to police",
+    "label": 0
+  },
+  {
+    "text": "Marjorie Taylor Greene ‘Christians against satellites’ post",
+    "label": 0
+  },
+  {
+    "text": "Widely shared photos of UK coast landmark do not prove rising sea levels",
+    "label": 0
+  },
+  {
+    "text": "Fabricated quote on Venezuela election result attributed to Donald Trump",
+    "label": 0
+  },
+  {
+    "text": "Barron Trump quote on earning respect as an 18-year-old",
+    "label": 0
+  },
+  {
+    "text": "London mayor’s Guardian op-ed on Muslims",
+    "label": 0
+  },
+  {
+    "text": "Screenshot of Tucker Carlson report about Zelenskiy capture",
+    "label": 0
+  },
+  {
+    "text": "Photo of British election candidate in headscarf",
+    "label": 0
+  },
+  {
+    "text": "Kamala Harris quote about disregarding constitution",
+    "label": 0
+  },
+  {
+    "text": "Forbes cover listing Iran’s Khamenei as ‘most powerful man’",
+    "label": 0
+  },
+  {
+    "text": "Barron Trump rebuke post about Elon Musk",
+    "label": 0
+  },
+  {
+    "text": "Chinakuri mine blast: Former Navy divers join rescue operation on 10th day; 20 still feared trapped",
+    "label": 1
+  },
+  {
+    "text": "Parliament Winter Session highlights: Lok Sabha passes the Appropriation Bill before it adjourns for the day",
+    "label": 1
+  },
+  {
+    "text": "Mohammed Shami may join Rashtriya Lok Dal: Why Amroha is central to his likely political debut",
+    "label": 1
+  },
+  {
+    "text": "The year India struck big bargains: What its biggest trade breakthroughs bring to the table",
+    "label": 1
+  },
+  {
+    "text": "‘SP’s rule was a dark time for daughters’: PM Modi renews ‘jungle raj’ charge at Varanasi rally | India News",
+    "label": 1
+  },
+  {
+    "text": "CM Kamal Yojana: How to check online if ₹10,000 credited to your account? Step by step guide as PM Modi transfers money",
+    "label": 1
+  },
+  {
+    "text": "DTC bus accident: Rekha Gupta announces 10-point safety plan; proposes speed governors, driver checks",
+    "label": 1
+  },
+  {
+    "text": "Hasina's return bid sparks rush by 140 senior Awami League leaders to book Kolkata-Dhaka flights",
+    "label": 1
+  },
+  {
+    "text": "Justice Ashwani Kumar Mishra And ASG KM Nataraj Sworn In As Judges Of Supreme Court",
+    "label": 1
+  },
+  {
+    "text": "US House passes chip bill 331-0: What Trump's China crackdown means for India",
+    "label": 1
+  },
+  {
+    "text": "SEBI board decides to scrap additional disclosure framework for FPIs; all you need to know",
+    "label": 1
+  },
+  {
+    "text": "Nearly two decades after Nano exit, JSW pitches Rs 45,000 crore Singur plan",
+    "label": 1
+  },
+  {
+    "text": "SEBI seeks clarity from mutual funds on executives’ Sagar Defence investments, says chair Tuhin Kanta...",
+    "label": 1
+  },
+  {
+    "text": "No PSU Bank Merger Or Disinvestment Proposal Under Consideration, Government Says",
+    "label": 1
+  },
+  {
+    "text": "Centre summons Meta over takedowns, blockings of posts on Instagram, Facebook",
+    "label": 1
   }
 ];
