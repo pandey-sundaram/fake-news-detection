@@ -11,9 +11,67 @@ import {
   searchNewsApi,
 } from './_shared.mjs';
 
+const GITHUB_DATASET_URL = 'https://raw.githubusercontent.com/pandey-sundaram/fake-news-detection/main/dataset.csv';
+const remoteDatasetCache = { expires: 0, data: [] };
+
 const BASE_DATASET = (Array.isArray(TRAINED_DATASET) && TRAINED_DATASET.length >= 2)
   ? TRAINED_DATASET
   : STARTER_DATASET;
+
+function parseCsvLine(line) {
+  const fields = [];
+  let current = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        current += '"';
+        i++;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (ch === ',' && !inQuotes) {
+      fields.push(current);
+      current = '';
+    } else {
+      current += ch;
+    }
+  }
+  fields.push(current);
+  return fields;
+}
+
+async function fetchLiveGitHubDataset() {
+  const now = Date.now();
+  if (remoteDatasetCache.expires > now && remoteDatasetCache.data.length >= 2) {
+    return remoteDatasetCache.data;
+  }
+  try {
+    const resp = await fetchWithTimeout(GITHUB_DATASET_URL, {}, 3000);
+    if (!resp.ok) return remoteDatasetCache.data;
+    const csv = await resp.text();
+    const lines = csv.split(/\r?\n/).slice(1);
+    const parsed = [];
+    for (const line of lines) {
+      if (!line.trim()) continue;
+      const cols = parseCsvLine(line);
+      if (cols.length < 2) continue;
+      const label = Number(String(cols[cols.length - 1]).trim());
+      const text = cols.slice(0, cols.length - 1).join(',').replace(/\s+/g, ' ').trim();
+      if (text.length >= 5 && (label === 0 || label === 1)) {
+        parsed.push({ text, label });
+      }
+    }
+    if (parsed.length >= 2) {
+      remoteDatasetCache.data = parsed;
+      remoteDatasetCache.expires = now + 600000;
+    }
+  } catch {
+    // keep cached dataset on transient fetch errors
+  }
+  return remoteDatasetCache.data;
+}
 
 const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
 const OPENROUTER_MODELS_URL = 'https://openrouter.ai/api/v1/models';
@@ -544,9 +602,14 @@ export default async (req) => {
     return Response.json({ error: 'news_text is required' }, { status: 400 });
   }
 
-  let dataset = await loadDataset();
-  // Ensure latest auto-trained cloud dataset rows are always merged into Blob dataset
-  const mergedBase = applyLearnedSamples(dataset, BASE_DATASET.map((x) => [x.text, x.label]));
+  const [loadedDataset, remoteDataset] = await Promise.all([
+    loadDataset(),
+    fetchLiveGitHubDataset(),
+  ]);
+  let dataset = loadedDataset;
+  // Merge bundled trained baseline + live 24/7 GitHub Actions dataset (zero Netlify rebuilds needed)
+  const incomingRows = [...BASE_DATASET, ...remoteDataset].map((x) => [x.text, x.label]);
+  const mergedBase = applyLearnedSamples(dataset, incomingRows);
   if (mergedBase.learned) {
     dataset = mergedBase.dataset;
     await saveDataset(dataset);

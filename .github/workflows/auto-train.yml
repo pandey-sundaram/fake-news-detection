@@ -43,5 +43,5 @@ jobs:
             exit 0
           fi
           git add dataset.csv model.pkl vectorizer.pkl training_log.json netlify/functions/trained_dataset.mjs
-          git commit -m "Auto-train: update balanced dataset & ML model"
+          git commit -m "Auto-train: update balanced dataset & ML model [skip netlify]"
           git push origin HEAD:main
