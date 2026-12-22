@@ -91,11 +91,12 @@ OPENROUTER_MODELS_URL = "https://openrouter.ai/api/v1/models"
 STOP_WORDS = {
     'is', 'the', 'of', 'and', 'to', 'a', 'in', 'that', 'it', 'for', 'on',
     'with', 'as', 'this', 'was', 'at', 'by', 'an', 'be', 'from', 'are',
-    'were', 'has', 'have', 'had', 'will', 'would', 'can', 'could', 'about'
+    'were', 'has', 'have', 'had', 'will', 'would', 'can', 'could', 'about',
+    'across', 'every', 'all', 'over', 'announces', 'announce', 'new',
 }
 
 
-def extract_keywords(text, limit=5):
+def extract_keywords(text, limit=8):
     """Extracts important non-stopword terms from user news input."""
     words = re.findall(r'\b[a-zA-Z0-9]{2,}\b', text.lower())
     keywords = [w for w in words if w not in STOP_WORDS]
@@ -491,17 +492,32 @@ def get_free_deepseek_models():
 
 
 def fallback_live_verification(news_text, live_articles, ml_prediction=None, ml_confidence=None):
-    """Computes a live-news + ML verification result when OpenRouter free limits are busy."""
+    """Scores the best single article (never a merged blob) when OpenRouter free limits are busy."""
     claim_words = set(extract_keywords(news_text, limit=10).split())
-    hoax_terms = {"dead", "died", "killed", "death", "instant", "miracle", "microchip", "flat", "whatsapp"}
-    article_blob = " ".join((a.get("title") or "") + " " + (a.get("description") or "") for a in live_articles).lower()
+    hoax_terms = {"dead", "died", "killed", "death", "instant", "miracle", "microchip", "flat", "whatsapp", "secret"}
+    universal_freebie_terms = {"every", "all", "unlimited", "lifetime", "permanent", "free"}
+    lower_claim = news_text.lower()
+    has_universal_claim = (
+        ("free" in lower_claim and any(t in lower_claim for t in ("every", "all ", "nationwide", "unlimited", "lifetime")))
+        or ("across every" in lower_claim)
+    )
 
-    overlap = sum(1 for w in claim_words if w in article_blob)
-    ratio = (overlap / len(claim_words)) if claim_words else 0.0
+    best_article = None
+    best_overlap = 0
+    for art in live_articles:
+        art_blob = ((art.get("title") or "") + " " + (art.get("description") or "")).lower()
+        overlap = sum(1 for w in claim_words if w in art_blob)
+        if overlap > best_overlap:
+            best_overlap = overlap
+            best_article = art
 
-    # Check if the claim asserts death/hoax terms absent from live news
+    best_blob = ((best_article.get("title") or "") + " " + (best_article.get("description") or "")).lower() if best_article else ""
+    ratio = (best_overlap / len(claim_words)) if claim_words else 0.0
+
+    # Check if the claim asserts death/hoax terms absent from the single best matching article
     claim_hoax = claim_words & hoax_terms
-    contradicted = any(term not in article_blob for term in claim_hoax) and bool(live_articles)
+    contradicted = any(term not in best_blob for term in claim_hoax) and bool(live_articles)
+    unsupported_universal = has_universal_claim and (ratio < 0.78 or ("every" not in best_blob and "all " not in best_blob))
 
     if contradicted or (not live_articles and ml_prediction == "FAKE NEWS"):
         pct = 15
@@ -512,20 +528,26 @@ def fallback_live_verification(news_text, live_articles, ml_prediction=None, ml_
         else:
             correct_news = "No credible recent news coverage supports this claim."
         explanation = "Submitted claim conflicts with or lacks support in live news coverage."
-    elif live_articles and ratio >= 0.55:
-        pct = min(92, max(72, int(65 + ratio * 25)))
-        verdict = "REAL"
+    elif unsupported_universal and ml_prediction == "FAKE NEWS":
+        pct = 20
+        verdict = "FAKE"
         top = "; ".join(f"{a['title']} ({a['source']})" for a in live_articles[:2])
-        correct_news = f"Live news reports align with this topic: {top}."
-        explanation = f"Found {len(live_articles)} matching live report(s) from verified news feeds."
+        correct_news = f"No live news report supports this sweeping claim. Closest reports: {top}." if live_articles else "No credible news report supports this sweeping freebie/universal claim."
+        explanation = "Local classifier flagged this claim as FAKE and no single live article confirms its full scope."
+    elif live_articles and ratio >= 0.72 and not unsupported_universal:
+        pct = min(92, max(72, int(65 + ratio * 27)))
+        verdict = "REAL"
+        top = f"{best_article['title']} ({best_article['source']})"
+        correct_news = f"Live news report closely matches this claim: {top}."
+        explanation = f"Best single matching live article covers {best_overlap}/{len(claim_words)} key claim terms."
     elif live_articles:
-        pct = 50
+        pct = 35 if ml_prediction == "FAKE NEWS" else 48
         verdict = "PARTIALLY TRUE"
         top = "; ".join(f"{a['title']} ({a['source']})" for a in live_articles[:2])
-        correct_news = f"Related live coverage was found: {top}."
-        explanation = "Partial keyword match found in live headlines; verify exact details in the sources below."
+        correct_news = f"Only partial/related coverage was found: {top}."
+        explanation = "No single live article confirms every detail of the claim; verify exact scope in the sources below."
     else:
-        pct = 25 if ml_prediction == "FAKE NEWS" else 55
+        pct = 25 if ml_prediction == "FAKE NEWS" else 50
         verdict = "FAKE" if ml_prediction == "FAKE NEWS" else "UNVERIFIED"
         correct_news = "No matching live news reports were found for this exact claim right now."
         explanation = "Try including specific names, dates, or events for stronger live coverage matching."
@@ -696,31 +718,21 @@ def learn_from_samples(samples):
 
 
 def collect_auto_learning_samples(user_input, ai_result, related_sources, wire_checks=None):
-    """Extracts reliable labeled examples from AI fact-checks, live news, and wire agencies."""
+    """Collects verified AI labels and high-relevance wire matches without flooding REAL class."""
     samples = []
 
     if ai_result and ai_result.get("status") == "success" and not ai_result.get("is_fallback"):
         verdict = ai_result.get("verdict", "")
         pct = ai_result.get("correctness_percentage", 50)
-        if verdict == "REAL" or pct >= 75:
+        if verdict == "REAL" and pct >= 80:
             samples.append((user_input, 1))
-        elif verdict == "FAKE" or pct <= 30:
+        elif verdict == "FAKE" and pct <= 25:
             samples.append((user_input, 0))
 
-        correct_news = (ai_result.get("correct_news") or "").strip()
-        if len(correct_news) >= 20:
-            samples.append((correct_news, 1))
-
-    # Learn all unique current real-world headlines from live sources (unlimited growth)
-    for article in (related_sources or []):
-        title = (article.get("title") or "").strip()
-        if title:
-            samples.append((title, 1))
-
-    # Also learn verified headlines returned by ANI News & Reuters wire agencies
+    # Only add wire headlines when the wire actually matched the claim strongly
     for wire in (wire_checks or []):
         headline = (wire.get("headline") or "").strip()
-        if headline:
+        if headline and wire.get("score", 0) >= 70:
             samples.append((headline, 1))
 
     return samples

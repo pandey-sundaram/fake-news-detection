@@ -1,0 +1,47 @@
+name: Auto-Train VeriNews24 Model (24/7)
+
+on:
+  schedule:
+    # Runs every 6 hours (4x/day, 24/7) — fresh data while staying safely within Netlify Free build minutes
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  auto-train:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install ML dependencies
+        run: pip install pandas scikit-learn
+
+      - name: Run balanced auto-training & regression checks
+        run: python auto_train.py
+
+      - name: Verify Netlify function syntax
+        run: |
+          node --check netlify/functions/_shared.mjs
+          node --check netlify/functions/verify.mjs
+          node --check netlify/functions/trained_dataset.mjs
+
+      - name: Commit & push updated model if dataset changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet dataset.csv netlify/functions/trained_dataset.mjs; then
+            echo "No new training rows added; skipping commit to save Netlify build minutes."
+            exit 0
+          fi
+          git add dataset.csv model.pkl vectorizer.pkl training_log.json netlify/functions/trained_dataset.mjs
+          git commit -m "Auto-train: update balanced dataset & ML model"
+          git push origin HEAD:main

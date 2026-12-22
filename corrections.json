@@ -1,0 +1,124 @@
+{
+  "corrections": [
+    {
+      "text": "Delhi Government Announces Free Wi-Fi Across Every Metro Station and Bus",
+      "label": 0,
+      "note": "User-reported fake/misleading exaggerated claim"
+    },
+    {
+      "text": "Government announces free Wi-Fi and unlimited data for every citizen starting tomorrow",
+      "label": 0,
+      "note": "Exaggerated universal freebie hoax pattern"
+    },
+    {
+      "text": "Free metro and bus travel with unlimited Wi-Fi announced for all citizens nationwide",
+      "label": 0,
+      "note": "Exaggerated universal free transit/Wi-Fi claim"
+    },
+    {
+      "text": "Delhi government to provide free internet for up to 1.5 GB data through selected Wi-Fi hotspots",
+      "label": 1,
+      "note": "Accurate scoped policy statement (hotspot limit, not every metro and bus)"
+    },
+    {
+      "text": "Government cancels all electricity bills and announces free power for every household permanently",
+      "label": 0,
+      "note": "Exaggerated universal freebie hoax"
+    },
+    {
+      "text": "Banks to close all ATMs nationwide for seven days due to secret virus attack",
+      "label": 0,
+      "note": "Recurring WhatsApp banking hoax"
+    },
+    {
+      "text": "Forward this message to get free government mobile recharge worth 999 rupees",
+      "label": 0,
+      "note": "Viral phishing/recharge hoax"
+    },
+    {
+      "text": "Supreme Court orders all school and college exams cancelled across India effective immediately",
+      "label": 0,
+      "note": "Recurring fake exam cancellation forward"
+    },
+    {
+      "text": "WHO confirms eating garlic every morning completely eliminates diabetes and cancer",
+      "label": 0,
+      "note": "Medical misinformation hoax"
+    },
+    {
+      "text": "Reserve Bank confirms 500 rupee notes will be banned starting midnight tonight",
+      "label": 0,
+      "note": "Recurring currency demonetization rumor"
+    },
+    {
+      "text": "Ministry of Finance announces free 50000 rupee cash deposit for every Aadhaar holder",
+      "label": 0,
+      "note": "Viral Aadhaar cash-transfer scam"
+    },
+    {
+      "text": "ISRO declares alien spacecraft landed near Bengaluru airport last night",
+      "label": 0,
+      "note": "Fabricated breaking science hoax"
+    },
+    {
+      "text": "Indian Railways announces free lifetime train passes for every smartphone user",
+      "label": 0,
+      "note": "Viral freebie hoax"
+    },
+    {
+      "text": "Telecom authority announces free 5G data for every student clicking viral registration link",
+      "label": 0,
+      "note": "Phishing freebie claim"
+    },
+    {
+      "text": "Scientists warn mobile phones charged overnight explode instantly due to solar storm",
+      "label": 0,
+      "note": "Viral tech scare hoax"
+    },
+    {
+      "text": "Government launches free laptop scheme for every college student registering via WhatsApp link",
+      "label": 0,
+      "note": "Viral scholarship/laptop phishing hoax"
+    },
+    {
+      "text": "New traffic rule imposes 50000 rupee instant fine for drinking water while riding",
+      "label": 0,
+      "note": "Exaggerated fake traffic penalty claim"
+    },
+    {
+      "text": "Delhi Metro extends operational timings on select corridors ahead of major festival",
+      "label": 1,
+      "note": "Realistic civic transit news"
+    },
+    {
+      "text": "Union Cabinet approves funding for expansion of public transport infrastructure in metro cities",
+      "label": 1,
+      "note": "Realistic official policy headline"
+    },
+    {
+      "text": "Reserve Bank of India updates UPI transaction limits for specific merchant categories",
+      "label": 1,
+      "note": "Realistic central bank policy news"
+    },
+    {
+      "text": "Free Wi-Fi service down for over a year in parts of Delhi as government reviews contract",
+      "label": 1,
+      "note": "Realistic news report on Wi-Fi status"
+    },
+    {
+      "text": "Competition Commission of India orders inquiry into tech platform privacy policy changes",
+      "label": 1,
+      "note": "Realistic regulatory news"
+    },
+    {
+      "text": "Ministry of Education releases revised academic calendar for central universities",
+      "label": 1,
+      "note": "Realistic education ministry headline"
+    },
+    {
+      "text": "Indian Railways reports higher passenger earnings and introduces special festival trains",
+      "label": 1,
+      "note": "Realistic railway report"
+    }
+  ]
+}

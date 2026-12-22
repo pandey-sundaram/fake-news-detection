@@ -1,4 +1,5 @@
 import { getStore } from '@netlify/blobs';
+import { TRAINED_DATASET } from './trained_dataset.mjs';
 import {
   STARTER_DATASET,
   STOP_WORDS,
@@ -10,12 +11,16 @@ import {
   searchNewsApi,
 } from './_shared.mjs';
 
+const BASE_DATASET = (Array.isArray(TRAINED_DATASET) && TRAINED_DATASET.length >= 2)
+  ? TRAINED_DATASET
+  : STARTER_DATASET;
+
 const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
 const OPENROUTER_MODELS_URL = 'https://openrouter.ai/api/v1/models';
 
 const modelsCache = { expires: 0, data: [] };
 const rateLimitedUntil = new Map();
-let memoryFallbackDataset = STARTER_DATASET.map((x) => ({ ...x }));
+let memoryFallbackDataset = BASE_DATASET.map((x) => ({ ...x }));
 
 function getBlobStore() {
   try {
@@ -33,8 +38,8 @@ async function loadDataset() {
     if (Array.isArray(stored) && stored.length >= 2) {
       return stored;
     }
-    await store.setJSON('dataset', STARTER_DATASET);
-    return STARTER_DATASET.map((x) => ({ ...x }));
+    await store.setJSON('dataset', BASE_DATASET);
+    return BASE_DATASET.map((x) => ({ ...x }));
   } catch {
     return memoryFallbackDataset;
   }
@@ -341,12 +346,28 @@ function extractJsonPayload(raw) {
 
 function fallbackLiveVerification(newsText, liveArticles, mlPrediction) {
   const claimWords = new Set(extractKeywords(newsText, 10).split(' ').filter(Boolean));
-  const hoaxTerms = new Set(['dead', 'died', 'killed', 'death', 'instant', 'miracle', 'microchip', 'flat', 'whatsapp']);
-  const blob = liveArticles.map((a) => `${a.title || ''} ${a.description || ''}`).join(' ').toLowerCase();
-  let overlap = 0;
-  for (const w of claimWords) if (blob.includes(w)) overlap++;
-  const ratio = claimWords.size ? overlap / claimWords.size : 0;
-  const contradicted = liveArticles.length > 0 && [...claimWords].some((w) => hoaxTerms.has(w) && !blob.includes(w));
+  const hoaxTerms = new Set(['dead', 'died', 'killed', 'death', 'instant', 'miracle', 'microchip', 'flat', 'whatsapp', 'secret']);
+  const lowerClaim = String(newsText || '').toLowerCase();
+  const hasUniversalClaim = (
+    (lowerClaim.includes('free') && ['every', 'all ', 'nationwide', 'unlimited', 'lifetime'].some((t) => lowerClaim.includes(t)))
+    || lowerClaim.includes('across every')
+  );
+
+  let bestArticle = null;
+  let bestOverlap = 0;
+  for (const art of liveArticles) {
+    const artBlob = `${art.title || ''} ${art.description || ''}`.toLowerCase();
+    let overlap = 0;
+    for (const w of claimWords) if (artBlob.includes(w)) overlap++;
+    if (overlap > bestOverlap) {
+      bestOverlap = overlap;
+      bestArticle = art;
+    }
+  }
+  const bestBlob = bestArticle ? `${bestArticle.title || ''} ${bestArticle.description || ''}`.toLowerCase() : '';
+  const ratio = claimWords.size ? bestOverlap / claimWords.size : 0;
+  const contradicted = liveArticles.length > 0 && [...claimWords].some((w) => hoaxTerms.has(w) && !bestBlob.includes(w));
+  const unsupportedUniversal = hasUniversalClaim && (ratio < 0.78 || (!bestBlob.includes('every') && !bestBlob.includes('all ')));
 
   let verdict;
   let pct;
@@ -359,16 +380,22 @@ function fallbackLiveVerification(newsText, liveArticles, mlPrediction) {
       ? `Recent news reports do not support this claim. Latest coverage reports: ${liveArticles.slice(0, 2).map((a) => `${a.title} (${a.source})`).join('; ')}.`
       : 'No credible recent news coverage supports this claim.';
     explanation = 'Submitted claim conflicts with or lacks support in live news coverage.';
-  } else if (liveArticles.length && ratio >= 0.55) {
-    pct = Math.min(92, Math.max(72, Math.floor(65 + ratio * 25))); verdict = 'REAL';
-    correctNews = `Live news reports align with this topic: ${liveArticles.slice(0, 2).map((a) => `${a.title} (${a.source})`).join('; ')}.`;
-    explanation = `Found ${liveArticles.length} matching live report(s) from verified news feeds.`;
+  } else if (unsupportedUniversal && mlPrediction === 'FAKE NEWS') {
+    pct = 20; verdict = 'FAKE';
+    correctNews = liveArticles.length
+      ? `No live news report supports this sweeping claim. Closest reports: ${liveArticles.slice(0, 2).map((a) => `${a.title} (${a.source})`).join('; ')}.`
+      : 'No credible news report supports this sweeping freebie/universal claim.';
+    explanation = 'Local classifier flagged this claim as FAKE and no single live article confirms its full scope.';
+  } else if (liveArticles.length && ratio >= 0.72 && !unsupportedUniversal) {
+    pct = Math.min(92, Math.max(72, Math.floor(65 + ratio * 27))); verdict = 'REAL';
+    correctNews = `Live news report closely matches this claim: ${bestArticle.title} (${bestArticle.source}).`;
+    explanation = `Best single matching live article covers ${bestOverlap}/${claimWords.size} key claim terms.`;
   } else if (liveArticles.length) {
-    pct = 50; verdict = 'PARTIALLY TRUE';
-    correctNews = `Related live coverage was found: ${liveArticles.slice(0, 2).map((a) => `${a.title} (${a.source})`).join('; ')}.`;
-    explanation = 'Partial keyword match found in live headlines; verify exact details in the sources below.';
+    pct = mlPrediction === 'FAKE NEWS' ? 35 : 48; verdict = 'PARTIALLY TRUE';
+    correctNews = `Only partial/related coverage was found: ${liveArticles.slice(0, 2).map((a) => `${a.title} (${a.source})`).join('; ')}.`;
+    explanation = 'No single live article confirms every detail of the claim; verify exact scope in the sources below.';
   } else {
-    pct = mlPrediction === 'FAKE NEWS' ? 25 : 55;
+    pct = mlPrediction === 'FAKE NEWS' ? 25 : 50;
     verdict = mlPrediction === 'FAKE NEWS' ? 'FAKE' : 'UNVERIFIED';
     correctNews = 'No matching live news reports were found for this exact claim right now.';
     explanation = 'Try including specific names, dates, or events for stronger live coverage matching.';
@@ -518,6 +545,12 @@ export default async (req) => {
   }
 
   let dataset = await loadDataset();
+  // Ensure latest auto-trained cloud dataset rows are always merged into Blob dataset
+  const mergedBase = applyLearnedSamples(dataset, BASE_DATASET.map((x) => [x.text, x.label]));
+  if (mergedBase.learned) {
+    dataset = mergedBase.dataset;
+    await saveDataset(dataset);
+  }
   const { userInput, sourceUrl } = await extractClaimFromUrl(rawInput);
 
   let learnStatus = { learned: false, added: 0, total: dataset.length };
@@ -539,20 +572,14 @@ export default async (req) => {
   if (teachLabel !== '0' && teachLabel !== '1') {
     const autoSamples = [];
     if (aiResult.status === 'success' && !aiResult.is_fallback) {
-      if (aiResult.verdict === 'REAL' || aiResult.correctness_percentage >= 75) {
+      if (aiResult.verdict === 'REAL' && aiResult.correctness_percentage >= 80) {
         autoSamples.push([userInput, 1]);
-      } else if (aiResult.verdict === 'FAKE' || aiResult.correctness_percentage <= 30) {
+      } else if (aiResult.verdict === 'FAKE' && aiResult.correctness_percentage <= 25) {
         autoSamples.push([userInput, 0]);
       }
-      if ((aiResult.correct_news || '').trim().length >= 20) {
-        autoSamples.push([aiResult.correct_news, 1]);
-      }
-    }
-    for (const art of relatedRes.related_sources) {
-      if (art.title) autoSamples.push([art.title, 1]);
     }
     for (const wire of wireChecks) {
-      if (wire.headline) autoSamples.push([wire.headline, 1]);
+      if (wire.headline && wire.score >= 70) autoSamples.push([wire.headline, 1]);
     }
     const res = applyLearnedSamples(dataset, autoSamples);
     dataset = res.dataset;

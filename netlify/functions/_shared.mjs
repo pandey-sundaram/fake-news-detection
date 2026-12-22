@@ -2,6 +2,7 @@ export const STOP_WORDS = new Set([
   'is', 'the', 'of', 'and', 'to', 'a', 'in', 'that', 'it', 'for', 'on',
   'with', 'as', 'this', 'was', 'at', 'by', 'an', 'be', 'from', 'are',
   'were', 'has', 'have', 'had', 'will', 'would', 'can', 'could', 'about',
+  'across', 'every', 'all', 'over', 'announces', 'announce', 'new',
 ]);
 
 export const CATEGORY_RSS_URLS = {
@@ -38,11 +39,18 @@ export const STARTER_DATASET = [
   { text: 'Mobile tower radiation instantly boils water and causes sudden magnetic collapse', label: 0 },
   { text: 'Secret treaty bans all internet access across the country starting midnight tonight', label: 0 },
   { text: 'Viral photo proves ancient aliens built underground power plants beneath major cities', label: 0 },
+  { text: 'Delhi Government Announces Free Wi-Fi Across Every Metro Station and Bus', label: 0 },
+  { text: 'Government announces free Wi-Fi and unlimited data for every citizen starting tomorrow', label: 0 },
+  { text: 'Banks to close all ATMs nationwide for seven days due to secret virus attack', label: 0 },
+  { text: 'Reserve Bank confirms 500 rupee notes will be banned starting midnight tonight', label: 0 },
+  { text: 'Supreme Court orders all school and college exams cancelled across India effective immediately', label: 0 },
+  { text: 'Delhi government to provide free internet for up to 1.5 GB data through selected Wi-Fi hotspots', label: 1 },
+  { text: 'Delhi Metro extends operational timings on select corridors ahead of major festival', label: 1 },
 ];
 
 const newsCache = new Map();
 
-export function extractKeywords(text, limit = 5) {
+export function extractKeywords(text, limit = 8) {
   const words = String(text || '').toLowerCase().match(/\b[a-z0-9]{2,}\b/g) || [];
   return words.filter((w) => !STOP_WORDS.has(w)).slice(0, limit).join(' ');
 }
