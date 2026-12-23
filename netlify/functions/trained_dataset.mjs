@@ -447,5 +447,109 @@ export const TRAINED_DATASET = [
   {
     "text": "Centre summons Meta over takedowns, blockings of posts on Instagram, Facebook",
     "label": 1
+  },
+  {
+    "text": "Article calling maypole dancing ‘a ritual of white supremacy’",
+    "label": 0
+  },
+  {
+    "text": "BBC journalist’s hot mic moment on Trump-Zelenskiy clash",
+    "label": 0
+  },
+  {
+    "text": "Religious cult video from Pune Asansol mine tragedy by social media users",
+    "label": 0
+  },
+  {
+    "text": "An edited KBC video is being Amitabh Bachchan asking a political question about Punjab’s anti-drug efforts",
+    "label": 0
+  },
+  {
+    "text": "Viral post with purported AAP Gujarat election manifesto",
+    "label": 0
+  },
+  {
+    "text": "The clickbait thumbnail of a huge snake inside a house",
+    "label": 0
+  },
+  {
+    "text": "Morphed photo shared as Babasaheb Ambedkar and his wife’s picture on a bus in America",
+    "label": 0
+  },
+  {
+    "text": "This Tata Motors contest about winning a Tata Safari",
+    "label": 0
+  },
+  {
+    "text": "Old photo Punjab CM Bhagwant Mann was caught for bike theft by Social media",
+    "label": 0
+  },
+  {
+    "text": "A video morphed using AI-generated audio is shared with the claim that Congress leader Rahul Gandhi has resigned from the party",
+    "label": 0
+  },
+  {
+    "text": "Morphed photo shared as picture of Rahul Gandhi getting his ear cleaned",
+    "label": 0
+  },
+  {
+    "text": "India-Bangladesh tensions simmer as Hasina signals bid to return",
+    "label": 1
+  },
+  {
+    "text": "India’s coal mine disaster: Families clash with government over delays",
+    "label": 1
+  },
+  {
+    "text": "Bid to defame ‘demolished’: Congress shares 1982 news report on Sonia Gandhi’s name deletion from voter roll",
+    "label": 1
+  },
+  {
+    "text": "'Flight operations for all airlines hit': Air India, IndiGo issue advisory amid dense fog in Delhi",
+    "label": 1
+  },
+  {
+    "text": "Former MEA spokesperson, India’s envoy to UN in Geneva Arindam Bagchi named next High Commissioner to Sri Lanka",
+    "label": 1
+  },
+  {
+    "text": "Airline Worker Killed In Delhi Robbery Bid While Returning From Work: Cops",
+    "label": 1
+  },
+  {
+    "text": "Yusuf Pathan files defamation case before Delhi High Court against TMC MP Mahua Moitra",
+    "label": 1
+  },
+  {
+    "text": "Nirmala Sitharaman introduces 3 GST amendment bills in Lok Sabha: What are they",
+    "label": 1
+  },
+  {
+    "text": "Stock Market Today: Nasdaq, S&P 500 Slide to Snap 4-Day Winning Streaks as Chip Stocks Drop on Legislation to Curb Exports",
+    "label": 1
+  },
+  {
+    "text": "Motilal Oswal expects this NBFC stock to rally 37% on improving profitability",
+    "label": 1
+  },
+  {
+    "text": "Anthropic’s safety controls insufficient to stop rogue AI, researchers say",
+    "label": 1
+  },
+  {
+    "text": "Stock To Watch Today: Maruti Suzuki, Wipro, L&T, Cupid, Paytm, Dr Reddy's, Jubilant Foodworks & More",
+    "label": 1
+  },
+  {
+    "text": "As airlines keep going under, MPs take ministry to task",
+    "label": 1
+  },
+  {
+    "text": "Watch: SpaceX Successfully Catches Starship Booster After Flight 16 Launch",
+    "label": 1
+  },
+  {
+    "text": "Rupee logs worst drop in nearly three weeks troubled by outflows, dollar",
+    "label": 1
   }
 ];
