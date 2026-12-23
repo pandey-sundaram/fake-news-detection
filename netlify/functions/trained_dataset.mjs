@@ -551,5 +551,29 @@ export const TRAINED_DATASET = [
   {
     "text": "Rupee logs worst drop in nearly three weeks troubled by outflows, dollar",
     "label": 1
+  },
+  {
+    "text": "NYPD memo requiring pronouns on uniforms",
+    "label": 0
+  },
+  {
+    "text": "Visuals from South African festival Chhattisgarh assembly disruption",
+    "label": 0
+  },
+  {
+    "text": "Video of currency notes scattered in Pune is Anant Singh’s daughter’s wedding",
+    "label": 0
+  },
+  {
+    "text": "Flooded tunnels prolong agony for families after deadly India mine blast",
+    "label": 1
+  },
+  {
+    "text": "\"His Courage Knows No Altitude\": PM Modi Meets flydubai Hero Smit Machchhar",
+    "label": 1
+  },
+  {
+    "text": "India-Bangladesh ties turn icy as ​​Sheikh Hasina plans return",
+    "label": 1
   }
 ];
