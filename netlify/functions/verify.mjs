@@ -51,7 +51,7 @@ async function fetchLiveGitHubDataset() {
     return remoteDatasetCache.data;
   }
   try {
-    const resp = await fetchWithTimeout(GITHUB_DATASET_URL, {}, 3000);
+    const resp = await fetchWithTimeout(GITHUB_DATASET_URL, {}, 5000);
     if (!resp.ok) return remoteDatasetCache.data;
     const csv = await resp.text();
     const lines = csv.split(/\r?\n/).slice(1);
@@ -621,8 +621,18 @@ function buildSignalSummary({ prediction, resourceStatus, wireChecks, aiResult }
 
 export default async (req) => {
   if (req.method === 'GET') {
-    const dataset = await loadDataset();
-    return Response.json({ version: '2.0.0', dataset_count: dataset.length });
+    const [loadedDataset, remoteDataset] = await Promise.all([
+      loadDataset(),
+      fetchLiveGitHubDataset(),
+    ]);
+    let dataset = loadedDataset;
+    const incomingRows = [...BASE_DATASET, ...remoteDataset].map((x) => [x.text, x.label]);
+    const mergedBase = applyLearnedSamples(dataset, incomingRows);
+    if (mergedBase.learned) {
+      dataset = mergedBase.dataset;
+      await saveDataset(dataset);
+    }
+    return Response.json({ version: '3.0.0', dataset_count: dataset.length });
   }
 
   if (req.method !== 'POST') {

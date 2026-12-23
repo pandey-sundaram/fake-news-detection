@@ -2,8 +2,8 @@ name: Auto-Train VeriNews24 Model (24/7)
 
 on:
   schedule:
-    # Runs every hour (24/7) — commits use [skip netlify] so zero Netlify deploy credits are used
-    - cron: '0 * * * *'
+    # Runs every hour at :23 (off-peak minute avoids GitHub Actions :00 queue drops); [skip netlify] uses 0 Netlify credits
+    - cron: '23 * * * *'
   workflow_dispatch:
 
 permissions:
