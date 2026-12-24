@@ -591,5 +591,13 @@ export const TRAINED_DATASET = [
   {
     "text": "Chinakuri Mine Explosion: PIL In Supreme Court Seeks Judicial Inquiry Headed By Former SC Judge, CBI...",
     "label": 1
+  },
+  {
+    "text": "Fabricated article claims Pete Buttigieg was arrested for killing dogs",
+    "label": 0
+  },
+  {
+    "text": "The Hindu's LIVE updates on Winter Session of Parliament on December 24, 2026.",
+    "label": 1
   }
 ];
