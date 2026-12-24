@@ -575,5 +575,21 @@ export const TRAINED_DATASET = [
   {
     "text": "India-Bangladesh ties turn icy as ​​Sheikh Hasina plans return",
     "label": 1
+  },
+  {
+    "text": "Old, unrelated videos falsely viral amid speculation over Sheikh Hasina’s return to Bangladesh",
+    "label": 0
+  },
+  {
+    "text": "Forward About Identifying '' 500 Rupee Notes Resurfaces | BOOM",
+    "label": 0
+  },
+  {
+    "text": "Dense fog blankets Delhi, orange alert issued; flight operations disrupted, office goers struggle",
+    "label": 1
+  },
+  {
+    "text": "Chinakuri Mine Explosion: PIL In Supreme Court Seeks Judicial Inquiry Headed By Former SC Judge, CBI...",
+    "label": 1
   }
 ];
