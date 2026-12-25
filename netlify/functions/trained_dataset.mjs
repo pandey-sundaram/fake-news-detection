@@ -623,5 +623,13 @@ export const TRAINED_DATASET = [
   {
     "text": "Hasina announces December 28 return to Bangladesh",
     "label": 1
+  },
+  {
+    "text": "CNN headline about cannibalism at Burning Man",
+    "label": 0
+  },
+  {
+    "text": "Sheikh Hasina to return to Bangladesh on December 28: Awami League",
+    "label": 1
   }
 ];
