@@ -607,5 +607,13 @@ export const TRAINED_DATASET = [
   {
     "text": "‘No villain greater than circumstances’: Akhilesh Yadav on Rahul Gandhi’s ‘gaddar’ remark",
     "label": 1
+  },
+  {
+    "text": "Indian Media Fall For Post Claiming Explosion At Pentagon | BOOM",
+    "label": 0
+  },
+  {
+    "text": "PM Modi Pays Tributes To Atal Bihari Vajpayee On His Birth Anniversary",
+    "label": 1
   }
 ];
