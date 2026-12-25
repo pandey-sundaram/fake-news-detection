@@ -615,5 +615,13 @@ export const TRAINED_DATASET = [
   {
     "text": "PM Modi Pays Tributes To Atal Bihari Vajpayee On His Birth Anniversary",
     "label": 1
+  },
+  {
+    "text": "Old and unrelated video from Tamil Nadu Sheikh Hasina supporters protesting in Bangladesh",
+    "label": 0
+  },
+  {
+    "text": "Hasina announces December 28 return to Bangladesh",
+    "label": 1
   }
 ];
