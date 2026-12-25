@@ -348,5 +348,55 @@
         "passed": true
       }
     ]
+  },
+  {
+    "timestamp_utc": "2026-12-25T01:28:31Z",
+    "corrections_applied": 0,
+    "added_real": 1,
+    "added_fake": 1,
+    "total_rows": 152,
+    "real_count": 78,
+    "fake_count": 74,
+    "train_accuracy": 100.0,
+    "cv_accuracy": 83.57,
+    "cv_f1": 84.07,
+    "regression_passed": true,
+    "regression_results": [
+      {
+        "claim": "Delhi Government Announces Free Wi-Fi Across Every Metro Station and Bus",
+        "expected": "FAKE",
+        "predicted": "FAKE",
+        "confidence": 82.48,
+        "passed": true
+      },
+      {
+        "claim": "Drinking cold water immediately after meals causes instant heart failure scientists confirm",
+        "expected": "FAKE",
+        "predicted": "FAKE",
+        "confidence": 86.47,
+        "passed": true
+      },
+      {
+        "claim": "RBI to embed GPS tracking microchips inside all new currency notes starting tomorrow",
+        "expected": "FAKE",
+        "predicted": "FAKE",
+        "confidence": 87.38,
+        "passed": true
+      },
+      {
+        "claim": "ISRO announces next milestone test for Gaganyaan human spaceflight mission",
+        "expected": "REAL",
+        "predicted": "REAL",
+        "confidence": 81.83,
+        "passed": true
+      },
+      {
+        "claim": "Reserve Bank of India keeps repo rate unchanged in latest monetary policy review",
+        "expected": "REAL",
+        "predicted": "REAL",
+        "confidence": 86.8,
+        "passed": true
+      }
+    ]
   }
 ]

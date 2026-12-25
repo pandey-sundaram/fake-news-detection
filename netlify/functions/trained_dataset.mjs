@@ -599,5 +599,13 @@ export const TRAINED_DATASET = [
   {
     "text": "The Hindu's LIVE updates on Winter Session of Parliament on December 24, 2026.",
     "label": 1
+  },
+  {
+    "text": "Old video from Uttarakhand bypoll Muslim women queuing for UP’s CM Kamal Yojana",
+    "label": 0
+  },
+  {
+    "text": "‘No villain greater than circumstances’: Akhilesh Yadav on Rahul Gandhi’s ‘gaddar’ remark",
+    "label": 1
   }
 ];
