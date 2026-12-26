@@ -639,5 +639,21 @@ export const TRAINED_DATASET = [
   {
     "text": "Punjab polls: Congress announces first list of 51 candidates, names Sukhpal Khaira, Anil Joshi",
     "label": 1
+  },
+  {
+    "text": "Fabricated Craigslist ad about Trump rally actors circulates again",
+    "label": 0
+  },
+  {
+    "text": "John Kerry quote on ‘sacrificing’ billions of people to save Earth",
+    "label": 0
+  },
+  {
+    "text": "Four Odisha tourists killed as boulder crushes cab on Jammu-Srinagar highway",
+    "label": 1
+  },
+  {
+    "text": "Ousted Bangladeshi PM Sheikh Hasina plans to return on Monday despite risks",
+    "label": 1
   }
 ];
