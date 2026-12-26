@@ -631,5 +631,13 @@ export const TRAINED_DATASET = [
   {
     "text": "Sheikh Hasina to return to Bangladesh on December 28: Awami League",
     "label": 1
+  },
+  {
+    "text": "Fabricated ‘forced call’ quote falsely attributed to British soccer referee",
+    "label": 0
+  },
+  {
+    "text": "Punjab polls: Congress announces first list of 51 candidates, names Sukhpal Khaira, Anil Joshi",
+    "label": 1
   }
 ];
