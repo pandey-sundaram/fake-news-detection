@@ -655,5 +655,13 @@ export const TRAINED_DATASET = [
   {
     "text": "Ousted Bangladeshi PM Sheikh Hasina plans to return on Monday despite risks",
     "label": 1
+  },
+  {
+    "text": "CNN X post on Kenya seeking US support to invade Haiti",
+    "label": 0
+  },
+  {
+    "text": "Why Sheikh Hasina wants to return to Bangladesh despite a death sentence",
+    "label": 1
   }
 ];
