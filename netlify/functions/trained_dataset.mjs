@@ -663,5 +663,13 @@ export const TRAINED_DATASET = [
   {
     "text": "Why Sheikh Hasina wants to return to Bangladesh despite a death sentence",
     "label": 1
+  },
+  {
+    "text": "Viral video of Dhruv Rathee being attacked",
+    "label": 0
+  },
+  {
+    "text": "Rahul Gandhi says RSS coined ‘Vanvasi’ to undermine Adivasi identity, Rijiju accuses LoP of insulting tribals",
+    "label": 1
   }
 ];
