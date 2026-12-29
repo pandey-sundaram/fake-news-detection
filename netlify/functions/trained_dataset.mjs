@@ -671,5 +671,13 @@ export const TRAINED_DATASET = [
   {
     "text": "Rahul Gandhi says RSS coined ‘Vanvasi’ to undermine Adivasi identity, Rijiju accuses LoP of insulting tribals",
     "label": 1
+  },
+  {
+    "text": "Hasina return bid: Old video of garment workers’ strike falsely viral by Pushpraj Sharma, social media users",
+    "label": 0
+  },
+  {
+    "text": "\"We'll Pay Anything, Just Clear The Road\": Hungry Tourists Stranded In Kashmir Snow For 4 Days",
+    "label": 1
   }
 ];
