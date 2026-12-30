@@ -687,5 +687,13 @@ export const TRAINED_DATASET = [
   {
     "text": "Winter Session of Parliament ends; Lok Sabha records over 141% productivity",
     "label": 1
+  },
+  {
+    "text": "Image of Kamala Harris and Sean ‘Diddy’ Combs was digitally altered",
+    "label": 0
+  },
+  {
+    "text": "Army, Air Force intensify rescue operations in avalanche-hit Ladakh's Minamarg",
+    "label": 1
   }
 ];
