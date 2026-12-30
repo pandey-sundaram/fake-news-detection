@@ -679,5 +679,13 @@ export const TRAINED_DATASET = [
   {
     "text": "\"We'll Pay Anything, Just Clear The Road\": Hungry Tourists Stranded In Kashmir Snow For 4 Days",
     "label": 1
+  },
+  {
+    "text": "UK ministry says graphic warning asylum seekers against child theft",
+    "label": 0
+  },
+  {
+    "text": "Winter Session of Parliament ends; Lok Sabha records over 141% productivity",
+    "label": 1
   }
 ];
