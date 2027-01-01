@@ -695,5 +695,21 @@ export const TRAINED_DATASET = [
   {
     "text": "Army, Air Force intensify rescue operations in avalanche-hit Ladakh's Minamarg",
     "label": 1
+  },
+  {
+    "text": "Toronto Sun headline about faeces at Hindu deity statue",
+    "label": 0
+  },
+  {
+    "text": "Picture showing world’s largest Tulsi tree in Karnataka",
+    "label": 0
+  },
+  {
+    "text": "J&K avalanche LIVE updates: Army airlifts 75 people from avalanche-hit Gurez sector; 107 rescued",
+    "label": 1
+  },
+  {
+    "text": "Two Indian seafarers missing after projectile strikes oil tanker near Strait of Hormuz",
+    "label": 1
   }
 ];
